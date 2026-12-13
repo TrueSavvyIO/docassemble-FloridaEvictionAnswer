@@ -1,0 +1,27 @@
+[build-system]
+requires = [
+    "setuptools>=80.9.0",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docassemble.FloridaEvictionAnswer"
+version = "1.0"
+description = "This tool helps a Florida tenants draft an Answer to a residential eviction complaint, with affirmative defenses, an optional counterclaim, and an optional demand for jury trial."
+readme = "README.md"
+authors = [
+    { name = "Jenny Haggard", email = "sayhello@floridajustice4alltoolkit.com" },
+]
+dependencies = []
+license = "MIT"
+license-files = [
+    "LICENSE",
+]
+
+[project.urls]
+Homepage = "https://github.com/TrueSavvyIO/docassemble-FloridaEvictionAnswer"
+
+[tool.setuptools.packages.find]
+where = [
+    ".",
+]

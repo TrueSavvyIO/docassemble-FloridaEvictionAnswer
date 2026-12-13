@@ -1,0 +1,19 @@
+metadata:
+  title: Petition for Allowance of Appeal
+  short title: Appeal
+---
+template: Last_Will
+content file: Last Will.md
+---
+mandatory: True
+question: |
+  Your document is ready.
+subquestion: |
+  Thank you for using this interview.
+buttons:
+  - Exit: exit
+  - Restart: restart
+attachments:
+  - name: Petition for Allowance of Appeal
+    filename: Petition_for_Allowance_of_Appeal
+    content: ${ Last_Will }
