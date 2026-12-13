@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docassemble.FloridaEvictionAnswer"
-version = "1.0"
+version = "1.0.1"
 description = "This tool helps a Florida tenants draft an Answer to a residential eviction complaint, with affirmative defenses, an optional counterclaim, and an optional demand for jury trial."
 readme = "README.md"
 authors = [
