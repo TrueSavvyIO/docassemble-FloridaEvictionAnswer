@@ -46,7 +46,7 @@ def find_package_data(where='.', package='', exclude=standard_exclude, exclude_d
 setup(name='docassemble.FloridaEvictionAnswer',
       version='1.0',
       description=('This tool helps a Florida tenants draft an Answer to a residential eviction complaint, with affirmative defenses, an optional counterclaim, and an optional demand for jury trial.'),
-      long_description='# docassemble.FloridaEvictionAnswer\n\nThis tool helps a Florida tenants draft an Answer to a residential eviction complaint, with affirmative defenses, an optional counterclaim, and an optional demand for jury trial.\n\n## Author\n\nNatalie Vittini, natalie.vittini@truesavvy.io\n\n',
+      long_description='# docassemble.FloridaEvictionAnswer\n\nThis tool helps a Florida tenants draft an Answer to a residential eviction complaint, with affirmative defenses, an optional counterclaim, and an optional demand for jury trial.\n\n## Author\n\nJenny Haggard, jenny.haggard@truesavvy.io\n\n',
       long_description_content_type='text/markdown',
       author='Jenny Haggard',
       author_email='sayhello@floridajustice4alltoolkit.com',

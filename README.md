@@ -4,5 +4,4 @@ This tool helps a Florida tenants draft an Answer to a residential eviction comp
 
 ## Author
 
-Natalie Vittini, natalie.vittini@truesavvy.io
-
+Jenny Haggard, jenny.haggard@truesavvy.io

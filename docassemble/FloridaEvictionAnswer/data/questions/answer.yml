@@ -1,9 +1,9 @@
 metadata:
-  title: Petition for Allowance of Appeal
-  short title: Appeal
+  title: Florida Eviction Answer
+  short title: Eviction Answer
 ---
-template: Last_Will
-content file: Last Will.md
+template: eviction_answer
+content file: eviction_answer_tmpl.md
 ---
 mandatory: True
 question: |
@@ -14,6 +14,6 @@ buttons:
   - Exit: exit
   - Restart: restart
 attachments:
-  - name: Petition for Allowance of Appeal
-    filename: Petition_for_Allowance_of_Appeal
-    content: ${ Last_Will }
+  - name: Answer to Eviction Complaint
+    filename: Answer_to_Eviction_Complaint
+    content: ${ eviction_answer }
