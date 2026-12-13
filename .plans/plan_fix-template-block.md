@@ -28,6 +28,8 @@ Make `data/questions/answer.yml` load the package's real template and stop calli
 ## Open questions
 
 - The template uses variables that no question in `answer.yml` defines (e.g. `defendant_first`, `eviction_reason`, `answer_title`, `include_counterclaim`). The interview will fail on the first undefined one until those questions are added. Where do they live (Playground?) — not in this repo.
+  - Confirmed on the server after the fix: `There was a reference to a variable 'defendant_first' that could not be looked up in the question file`.
+  - `.plans/evidence/fix-template-block/03-template-vars.log`: `undeclared names in template: 99`; `mentioned anywhere in answer.yml: 0 of 99`. Four of the 99 are docassemble functions (`comma_and_list`, `currency`, `current_context`, `format_date`), leaving 95 interview variables.
 
 ## Out of scope
 

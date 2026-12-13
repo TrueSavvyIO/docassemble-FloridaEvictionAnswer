@@ -1,19 +1,3338 @@
+---
 metadata:
-  title: Florida Eviction Answer
+  title: Florida Residential Eviction Answer (Intake)
   short title: Eviction Answer
+  description: |
+    This tool helps you write your answer to a Florida eviction case. It builds the
+    court paper you file to tell your side of the story (and, if you want, a request
+    for a jury). You can stop and come back later.
+  language: en
+  jurisdiction: US-FL
 ---
-template: eviction_answer
-content file: eviction_answer_tmpl.md
+
+include:
+  - docassemble.base:basic-questions.yml
+
+modules:
+  - docassemble.base.util
+
 ---
+
+objects:
+  - paragraph_responses: DAList.using(object_type=DAObject, auto_gather=False)
+
+---
+
+features:
+  navigation: True
+  progress bar: True
+  question back button: True
+---
+
+sections:
+  - intro: Welcome
+  - case_info: About Your Case
+  - answer: Your Answer
+  - notice_paperwork: Notices & Papers
+  - payments: Rent & Payments
+  - habitability: Home Conditions
+  - landlord_conduct: How the Landlord Acted
+  - defenses: Other Reasons to Stay
+  - counterclaim: Money Claims
+  - rights: Your Rights
+  - filing: Filing Your Answer
+  - review: Review
+  - done: Finished
+
+---
+
+# =========================================================================
+# CIRCUIT COURT LOOKUP — maps county to judicial circuit
+# =========================================================================
+code: |
+  county_to_circuit = {
+    "Escambia": "First",
+    "Okaloosa": "First",
+    "Santa Rosa": "First",
+    "Walton": "First",
+    "Franklin": "Second",
+    "Gadsden": "Second",
+    "Jefferson": "Second",
+    "Leon": "Second",
+    "Liberty": "Second",
+    "Wakulla": "Second",
+    "Columbia": "Third",
+    "Dixie": "Third",
+    "Hamilton": "Third",
+    "Lafayette": "Third",
+    "Madison": "Third",
+    "Suwannee": "Third",
+    "Taylor": "Third",
+    "Clay": "Fourth",
+    "Duval": "Fourth",
+    "Nassau": "Fourth",
+    "Citrus": "Fifth",
+    "Hernando": "Fifth",
+    "Lake": "Fifth",
+    "Marion": "Fifth",
+    "Sumter": "Fifth",
+    "Pasco": "Sixth",
+    "Pinellas": "Sixth",
+    "Flagler": "Seventh",
+    "Putnam": "Seventh",
+    "St. Johns": "Seventh",
+    "Volusia": "Seventh",
+    "Alachua": "Eighth",
+    "Baker": "Eighth",
+    "Bradford": "Eighth",
+    "Gilchrist": "Eighth",
+    "Levy": "Eighth",
+    "Union": "Eighth",
+    "Orange": "Ninth",
+    "Osceola": "Ninth",
+    "Hardee": "Tenth",
+    "Highlands": "Tenth",
+    "Polk": "Tenth",
+    "Miami-Dade": "Eleventh",
+    "DeSoto": "Twelfth",
+    "Manatee": "Twelfth",
+    "Sarasota": "Twelfth",
+    "Hillsborough": "Thirteenth",
+    "Bay": "Fourteenth",
+    "Calhoun": "Fourteenth",
+    "Gulf": "Fourteenth",
+    "Holmes": "Fourteenth",
+    "Jackson": "Fourteenth",
+    "Washington": "Fourteenth",
+    "Palm Beach": "Fifteenth",
+    "Monroe": "Sixteenth",
+    "Broward": "Seventeenth",
+    "Brevard": "Eighteenth",
+    "Seminole": "Eighteenth",
+    "Indian River": "Nineteenth",
+    "Martin": "Nineteenth",
+    "Okeechobee": "Nineteenth",
+    "St. Lucie": "Nineteenth",
+    "Charlotte": "Twentieth",
+    "Collier": "Twentieth",
+    "Glades": "Twentieth",
+    "Hendry": "Twentieth",
+    "Lee": "Twentieth",
+  }
+
+  if county_filed in county_to_circuit:
+    judicial_circuit = county_to_circuit[county_filed]
+  else:
+    judicial_circuit = "Unknown"
+
+  judicial_circuit_name = "the " + judicial_circuit + " Judicial Circuit in and for " + county_filed + " County, Florida"
+  court_caption = "In the County Court of the " + judicial_circuit + " Judicial Circuit in and for " + county_filed + " County, Florida"
+
+  set_judicial_circuit = True
+
+---
+
+# =========================================================================
+# DYNAMIC EXIT URL — driven by launch-time url_args
+# Only the final_screen (successful completion) uses the dynamic URL.
+# Early exits (not_florida_exit) keep a static legal-services-finder URL.
+# =========================================================================
+code: |
+  org_exit_urls = {
+    'CLS': {
+      'intake': 'https://www.legalaccessforall.org/gethelp/',
+      'home': 'https://www.legalaccessforall.org/',
+    },
+    'LASOCBA': {
+      'intake': 'https://www.legalaidocba.org/apply-for-legal-assistance/',
+      'home': 'https://www.legalaidocba.org',
+    },
+  }
+  default_exit_url = 'https://floridajustice4alltoolkit.com/'
+
+  referring_org = str(url_args.get('referringOrg', '')).strip().upper()
+  benefits_list = [b for b in str(url_args.get('benefitsReceived', '')).split(',') if b.strip()]
+  has_benefits = len(benefits_list) > 0
+
+  if referring_org in org_exit_urls:
+    completion_exit_url = org_exit_urls[referring_org]['intake'] if has_benefits else org_exit_urls[referring_org]['home']
+  else:
+    completion_exit_url = default_exit_url
+
+  if referring_org in org_exit_urls and has_benefits:
+    completion_exit_message = "When you're ready, select **Exit** below to apply for free legal help."
+  else:
+    completion_exit_message = "When you're ready, select **Exit** below to find more free legal resources."
+
+---
+
+# =========================================================================
+# MANDATORY CONTROLLER — main interview flow
+# =========================================================================
 mandatory: True
+code: |
+
+  # ---- SECTION: INTRODUCTION ----
+  welcome_screen
+  set_language("en")
+
+  # Government housing check (CARES Act implications)
+  government_funding
+  if government_funding:
+    government_funding_warning
+    government_housing_type
+
+  # ---- SECTION: CASE INFORMATION ----
+  florida_case
+  if not florida_case:
+    not_florida_exit
+
+  info_started
+  defendant_first
+  defendant_middle
+  defendant_last
+
+  county_filed
+  set_judicial_circuit
+  circuit_court_confirmation
+
+  case_number
+  has_written_lease
+
+  # Plaintiff/entity info & standing
+  business_or_person
+  if business_or_person == "business":
+    business_name
+    plaintiff_name = business_name
+    lawyer_signed_court_papers
+    if lawyer_signed_court_papers:
+      bar_number
+  elif business_or_person == "person":
+    plaintiff_first
+    plaintiff_middle
+    plaintiff_last
+    plaintiff_name = plaintiff_first + (" " + plaintiff_middle if plaintiff_middle else "") + " " + plaintiff_last
+
+  # Verify standing/ownership. plaintiff_is_landlord is a string ("yes" / "no" /
+  # "unsure"), never a boolean: a buttons question that mixes True/False with a
+  # text value is saved by docassemble as text, so "if not x" cannot be used.
+  plaintiff_is_landlord
+  if plaintiff_is_landlord == "no":
+    actual_landlord_name
+    building_ownership_changed
+
+  # ---- SECTION: COMPLAINT ----
+  complaint_intro
+  complaint_paragraph_count
+  build_paragraph_responses
+  complaint_review_complete
+
+  # ---- SECTION: NOTICE & PAPERWORK (Procedural Defenses) ----
+  counterclaim_intro
+  eviction_reason
+
+  received_written_notice
+  if received_written_notice:
+    notice_title
+    notice_date
+    notice_received_date
+    notice_days_to_act
+
+    # Government housing 30-day check: nonpayment evictions only.
+    # In Florida a 3-day notice is only used for unpaid rent, so a 3-day
+    # notice settles an "I'm not sure" answer.
+    if eviction_reason == "nonpayment" or (eviction_reason == "unsure" and notice_days_to_act == "3 days"):
+      nonpayment_notice = True
+    else:
+      nonpayment_notice = False
+
+    if government_funding and nonpayment_notice and notice_days_to_act not in ["30 days", "More than 30 days"]:
+      flag_cares_act_violation = True
+    else:
+      flag_cares_act_violation = False
+
+    # Notice accuracy
+    notice_amount_correct
+    if not notice_amount_correct:
+      notice_amount_matches_court
+      if not notice_amount_matches_court:
+        flag_notice_termination_defect = True
+      else:
+        flag_notice_termination_defect = False
+      amount_you_believe_owed
+      notice_includes_nonrent_fees
+      if notice_includes_nonrent_fees:
+        threatened_eviction_for_fees
+
+    # Notice completeness
+    notice_has_landlord_info
+    notice_has_payment_instructions
+    if not notice_has_payment_instructions:
+      flag_defective_notice = True
+    else:
+      flag_defective_notice = False
+  else:
+    flag_lack_of_notice = True
+
+  # Service of process
+  how_received_papers
+  # Posting is only valid service if a copy was also mailed (Fla. Stat. § 48.183).
+  if how_received_papers in ["Mailed only", "Taped to the door/posted only"]:
+    flag_improper_service = True
+  else:
+    flag_improper_service = False
+
+  # ---- SECTION: PAYMENTS & RENT ----
+  if eviction_reason in ["nonpayment", "unsure"]:
+
+    if government_funding:
+      personal_rent_share
+      landlord_demanded_full_rent
+
+    rent_officially_late_day
+
+    attempted_payment_after_notice
+    if attempted_payment_after_notice:
+      landlord_accepted_payment
+      if landlord_accepted_payment:
+        have_payment_receipt
+        if have_payment_receipt:
+          payment_receipt_upload
+        landlord_returned_payment
+        if landlord_returned_payment:
+          how_long_kept_payment
+      else:
+        refused_due_to_nonrent_fees
+        have_payment_receipt
+        if have_payment_receipt:
+          payment_receipt_upload
+
+    # Waiver: filled in from the payment answers above instead of asking again.
+    # Counts only if the landlord took the money and didn't give it back.
+    landlord_accepted_rent_during_dispute = bool(attempted_payment_after_notice and landlord_accepted_payment and not landlord_returned_payment)
+    landlord_allowed_late_payment_before
+
+    agree_rent_amount
+    if not agree_rent_amount:
+      rent_amount_incorrect_explanation
+      request_hearing_initial
+      if not request_hearing_initial:
+        hearing_confirm_choice
+
+  set_hearing_choice
+
+  # ---- SECTION: HOME CONDITIONS (Habitability) ----
+  home_has_repair_problems
+  if home_has_repair_problems:
+    repair_problems_checklist
+    repair_problems_description
+
+    told_landlord_about_problems
+    if told_landlord_about_problems:
+      when_first_told_landlord
+      how_told_landlord
+      have_proof_of_complaint
+      if have_proof_of_complaint:
+        have_proof_request_repairs_upload
+
+      landlord_response_to_complaint
+      landlord_promised_to_fix
+      if landlord_promised_to_fix:
+        followed_landlord_instructions
+
+      landlord_blamed_tenant
+      landlord_reserved_right_letter
+      if landlord_reserved_right_letter:
+        landlord_reserved_right_letter_upload_upload
+      landlord_threatened_eviction_for_promise_to_pay
+      eviction_to_silence_complaints
+      # Only government-assisted tenants; gates the housing-authority
+      # inspection sentence in the habitability defense (previously asserted
+      # without asking).
+      if government_funding:
+        housing_authority_inspected
+
+    conditions_made_home_unusable
+    if conditions_made_home_unusable:
+      stopped_using_rooms_explanation
+      stopped_paying_for_alternative_housing
+      if stopped_paying_for_alternative_housing:
+        alternative_housing_explanation
+
+    health_issues_from_conditions
+    if health_issues_from_conditions:
+      health_issues_explanation
+
+    defense_repairs_withheld
+    if defense_repairs_withheld:
+      repairs_notice_sent
+      if repairs_notice_sent:
+        repairs_notice_copy
+        if repairs_notice_copy:
+          repairs_notice_upload
+      repairs_withheld_explanation
+  else:
+    defense_repairs_withheld = False
+
+  # ---- SECTION: LANDLORD BEHAVIOR (Retaliation & Privacy) ----
+  landlord_conduct_any
+  if landlord_conduct_any:
+    landlord_evicting_as_punishment
+    if landlord_evicting_as_punishment:
+      retaliation_reasons
+      retaliation_proof
+      eviction_shortly_after_complaint
+      if eviction_shortly_after_complaint:
+        time_between_complaint_and_eviction
+
+    landlord_behavior_unsafe
+    if landlord_behavior_unsafe:
+      landlord_behavior_unsafe_explanation
+    landlord_entered_without_notice
+    if landlord_entered_without_notice:
+      landlord_gave_12hour_notice
+      entry_time_proper
+      if not entry_time_proper:
+        improper_entry_times
+
+    if home_has_repair_problems:
+      landlord_falsely_claimed_blocking_repairs
+      if landlord_falsely_claimed_blocking_repairs:
+        have_proof_requested_repairs
+        if have_proof_requested_repairs:
+          proof_requested_repairs_upload
+    else:
+      landlord_falsely_claimed_blocking_repairs = False
+
+    landlord_forced_lease_changes
+
+    landlord_pressure_tactics
+    if landlord_pressure_tactics:
+      pressure_tactics_explanation
+  else:
+    landlord_evicting_as_punishment = False
+    landlord_behavior_unsafe = False
+    landlord_entered_without_notice = False
+    landlord_falsely_claimed_blocking_repairs = False
+    landlord_forced_lease_changes = False
+    landlord_pressure_tactics = DADict('landlord_pressure_tactics', auto_gather=False, gathered=True)
+
+  # Landlord conduct that is a "prohibited practice" under Fla. Stat. § 83.67.
+  # Computed here (not in set_conditional_defaults) because the counterclaim
+  # section below needs it before the defaults block runs. Re-evaluated on every
+  # pass, so it tracks edits automatically.
+  prohibited_practices = any(item in landlord_pressure_tactics.true_values() for item in ["Shut off utilities (water, power, heat)", "Changed the locks or otherwise denied access", "Removed doors or other structural components", "Removed personal belongings"])
+
+  # ---- SECTION: OTHER DEFENSES ----
+  defense_fair_housing
+  if defense_fair_housing:
+    fair_housing_basis
+    fair_housing_explanation
+    if fair_housing_basis['national_origin']:
+      born_outside_us
+      if born_outside_us:
+        country_of_birth
+      comfortable_language
+      english_reading_ability
+      told_landlord_language_needs
+
+      past_communications_language
+      landlord_sent_spanish_before
+      used_translator_with_landlord
+
+      notice_language
+      understood_notice_without_help
+      landlord_offered_translation
+      believe_english_notice_intentional
+
+  other_defenses_any
+  if other_defenses_any:
+    other_defenses_explanation
+
+  # ---- SECTION: MONEY CLAIMS (Counterclaim) ----
+  # DRAFT pending attorney review (J. Mobley, CLS). Modeled on CLS's own
+  # Answer/Affirmative Defenses/Counterclaim pleading. Candidate claims are
+  # derived from answers already given; the tenant opts in. The template reads
+  # counterclaim_candidates and include_counterclaim.
+  counterclaim_candidates = {
+    "prohibited": prohibited_practices,
+    "statutory": bool(home_has_repair_problems and told_landlord_about_problems),
+    "implied": bool(home_has_repair_problems),
+    "contract": bool(home_has_repair_problems and has_written_lease),
+    "good_faith": bool(landlord_behavior_unsafe or landlord_forced_lease_changes or landlord_evicting_as_punishment or prohibited_practices),
+    "quiet": bool(landlord_entered_without_notice or prohibited_practices),
+  }
+  counterclaim_possible = any(counterclaim_candidates.values())
+  if counterclaim_possible:
+    include_counterclaim
+    if include_counterclaim:
+      monthly_rent
+      # Narrative only (when / what happened); cost is asked once, below.
+      if counterclaim_candidates["prohibited"]:
+        prohibited_practices_when
+      # One cost screen for the whole counterclaim, whatever the Counts.
+      counterclaim_damages_description
+  else:
+    include_counterclaim = False
+
+  # ---- SECTION: YOUR RIGHTS ----
+  rights_intro
+  jury_trial_waiver_in_lease
+  case_decider
+  if case_decider == "Jury":
+    attorney_for_jury_trial
+
+  # ---- SECTION: FILING YOUR ANSWER ----
+  # Contact details for the signature block (Fla. R. Gen. Prac. & Jud. Admin.
+  # 2.515: a self-represented party's address, phone and email), then how the
+  # tenant will serve the landlord (Certificate of Service).
+  defendant_address
+  service_method
+
+  set_answer_title
+  set_conditional_defaults
+  set_uploaded_files
+
+  # ---- SECTION: REVIEW & FINISH ----
+  # review_screen_done is a prevent-going-back review screen with Edit buttons.
+  # completion_exit_url must be sought here (button url: Mako does not seek).
+  review_screen_done
+  completion_exit_url
+  final_screen
+
+---
+
+# =========================================================================
+# HEARING CHOICE NORMALIZER
+# =========================================================================
+code: |
+  if eviction_reason not in ["nonpayment", "unsure"]:
+    request_hearing = False
+  elif agree_rent_amount:
+    request_hearing = False
+  else:
+    if request_hearing_initial:
+      request_hearing = True
+    else:
+      request_hearing = (hearing_confirm_choice == "request")
+  set_hearing_choice = True
+depends on:
+  - eviction_reason
+  - agree_rent_amount
+  - request_hearing_initial
+  - hearing_confirm_choice
+
+---
+
+# =========================================================================
+# ANSWER TITLE
+# =========================================================================
+code: |
+  title_parts = ["Answer", "Affirmative Defenses"]
+  if include_counterclaim:
+    title_parts.append("Counterclaim")
+  if case_decider == 'Jury':
+    title_parts.append("Demand for Jury Trial")
+  answer_title = comma_and_list(title_parts)
+  set_answer_title = True
+
+---
+
+# =========================================================================
+# COMPLAINT PARAGRAPH BUILDER
+# =========================================================================
+code: |
+  # Only an admit/deny is collected for each paragraph. Per client review
+  # (9/23/26), the tenant is NOT asked to explain a denial: it is not required,
+  # and a tenant may inadvertently say something harmful to their case.
+  for i in range(complaint_paragraph_count):
+    paragraph_responses.appendObject()
+    paragraph_responses[i].response
+  paragraph_responses.gathered = True
+  build_paragraph_responses = True
+
+---
+
+# =========================================================================
+# defaults
+# =========================================================================
+code: |
+
+  # ----- PLAINTIFF / CASE INFO DEFAULTS -----
+  if business_or_person == "person":
+    business_name = ""
+    lawyer_signed_court_papers = False
+    bar_number = ""
+    law_firm = ""
+  elif not lawyer_signed_court_papers:
+    bar_number = ""
+    law_firm = ""
+
+  if plaintiff_is_landlord != "no":
+    actual_landlord_name = ""
+    building_ownership_changed = "no"
+
+  if not government_funding:
+    government_housing_type = ""
+
+  # ----- NOTICE DEFAULTS -----
+  if not received_written_notice:
+    notice_title = ""
+    notice_date = None
+    notice_received_date = None
+    notice_days_to_act = ""
+    notice_amount_correct = True
+    notice_amount_matches_court = True
+    amount_you_believe_owed = 0
+    notice_includes_nonrent_fees = False
+    threatened_eviction_for_fees = False
+    threatened_eviction_explanation = ""
+    notice_has_landlord_info = False
+    notice_landlord_name = ""
+    notice_landlord_address = ""
+    notice_has_payment_instructions = True
+    flag_cares_act_violation = False
+    flag_notice_termination_defect = False
+    flag_defective_notice = False
+  elif notice_amount_correct:
+    amount_you_believe_owed = 0
+    notice_amount_matches_court = True
+    notice_includes_nonrent_fees = False
+    threatened_eviction_for_fees = False
+    threatened_eviction_explanation = ""
+  elif not notice_includes_nonrent_fees:
+    threatened_eviction_for_fees = False
+    threatened_eviction_explanation = ""
+
+  # ----- PAYMENT DEFAULTS -----
+  if eviction_reason not in ["nonpayment", "unsure"]:
+    personal_rent_share = 0
+    landlord_demanded_full_rent = False
+    rent_officially_late_day = ""
+    attempted_payment_after_notice = False
+    landlord_accepted_payment = False
+    have_payment_receipt = False
+    payment_receipt_upload = None
+    landlord_returned_payment = False
+    how_long_kept_payment = 0
+    refused_due_to_nonrent_fees = False
+    landlord_accepted_rent_during_dispute = False
+    landlord_accepted_rent_details = 0
+    landlord_allowed_late_payment_before = False
+    agree_rent_amount = True
+    rent_amount_incorrect_explanation = ""
+    request_hearing = False
+  else:
+    if not government_funding:
+      personal_rent_share = 0
+      landlord_demanded_full_rent = False
+
+    if not attempted_payment_after_notice:
+      landlord_accepted_payment = False
+      have_payment_receipt = False
+      payment_receipt_upload = None
+      landlord_returned_payment = False
+      how_long_kept_payment = 0
+      refused_due_to_nonrent_fees = False
+    elif not landlord_accepted_payment:
+      landlord_returned_payment = False
+      how_long_kept_payment = 0
+    else:
+      refused_due_to_nonrent_fees = False
+      if not landlord_returned_payment:
+         how_long_kept_payment = 0
+
+    # If they said No to having a receipt, clear the upload
+    if attempted_payment_after_notice and not have_payment_receipt:
+      payment_receipt_upload = None
+
+    if agree_rent_amount:
+      rent_amount_incorrect_explanation = ""
+
+  # ----- HABITABILITY DEFAULTS -----
+  if not home_has_repair_problems:
+    repair_problems_checklist = DADict()
+    repair_problems_description = ""
+    told_landlord_about_problems = False
+    when_first_told_landlord = None
+    how_told_landlord = ""
+    have_proof_of_complaint = False
+    have_proof_request_repairs_upload = None
+    landlord_response_to_complaint = DADict()
+    landlord_response_explanation = ""
+    landlord_promised_to_fix = False
+    followed_landlord_instructions = False
+    landlord_blamed_tenant = False
+    landlord_reserved_right_letter = False
+    landlord_reserved_right_letter_upload_upload = None
+    landlord_threatened_eviction_for_promise_to_pay = False
+    eviction_to_silence_complaints = False
+    housing_authority_inspected = "none"
+    conditions_made_home_unusable = False
+    stopped_using_rooms_explanation = ""
+    stopped_paying_for_alternative_housing = False
+    alternative_housing_explanation = ""
+    alternative_house_explanation = ""
+    health_issues_from_conditions = False
+    health_issues_explanation = ""
+  elif not told_landlord_about_problems:
+    when_first_told_landlord = None
+    how_told_landlord = ""
+    have_proof_of_complaint = False
+    have_proof_request_repairs_upload = None
+    landlord_response_to_complaint = DADict()
+    landlord_response_explanation = ""
+    landlord_promised_to_fix = False
+    followed_landlord_instructions = False
+    landlord_blamed_tenant = False
+    landlord_reserved_right_letter = False
+    landlord_reserved_right_letter_upload_upload = None
+    landlord_threatened_eviction_for_promise_to_pay = False
+    eviction_to_silence_complaints = False
+    housing_authority_inspected = "none"
+  elif not landlord_promised_to_fix:
+    followed_landlord_instructions = False
+
+  # Inspection question is asked only for government-assisted tenants who told
+  # the landlord about the problems.
+  if home_has_repair_problems and told_landlord_about_problems and not government_funding:
+    housing_authority_inspected = "none"
+
+  if home_has_repair_problems and told_landlord_about_problems and not landlord_reserved_right_letter:
+    landlord_reserved_right_letter_upload_upload = None
+
+  # If they told landlord but said No to having proof, clear the upload
+  if home_has_repair_problems and told_landlord_about_problems and not have_proof_of_complaint:
+    have_proof_request_repairs_upload = None
+
+  if home_has_repair_problems:
+    if not conditions_made_home_unusable:
+      stopped_using_rooms_explanation = ""
+      stopped_paying_for_alternative_housing = False
+      alternative_housing_explanation = ""
+      alternative_house_explanation = ""
+    elif not stopped_paying_for_alternative_housing:
+      alternative_housing_explanation = ""
+      alternative_house_explanation = ""
+
+    if not health_issues_from_conditions:
+      health_issues_explanation = ""
+
+    if not defense_repairs_withheld:
+      repairs_notice_sent = False
+      repairs_notice_copy = False
+      repairs_withheld_explanation = ""
+    elif not repairs_notice_sent:
+      repairs_notice_copy = False
+
+  # ----- RETALIATION DEFAULTS -----
+  if not landlord_evicting_as_punishment:
+    retaliation_reasons = DADict()
+    retaliation_other_explanation = ""
+    retaliation_proof = False
+    eviction_shortly_after_complaint = False
+    time_between_complaint_and_eviction = ""
+  elif not eviction_shortly_after_complaint:
+    time_between_complaint_and_eviction = ""
+  if not landlord_behavior_unsafe:
+    landlord_behavior_unsafe_explanation = ""
+
+  # ----- PRIVACY / ENTRY DEFAULTS -----
+  if not landlord_entered_without_notice:
+    landlord_gave_12hour_notice = True
+    entry_time_proper = True
+    improper_entry_times = ""
+    # gave_permission_to_enter = "permission"
+  elif entry_time_proper:
+    improper_entry_times = ""
+
+  # ----- BLOCKING REPAIRS DEFAULTS -----
+  if not landlord_falsely_claimed_blocking_repairs:
+    have_proof_requested_repairs = False
+    proof_requested_repairs_upload = None
+  elif not have_proof_requested_repairs:
+    proof_requested_repairs_upload = None
+
+  if not landlord_pressure_tactics or len(landlord_pressure_tactics.true_values()) == 0:
+    pressure_tactics_explanation = ""
+  # (prohibited_practices is computed in the mandatory block, after the
+  # landlord-conduct section, because the counterclaim section depends on it.)
+
+  # ----- COUNTERCLAIM DEFAULTS -----
+  if not include_counterclaim:
+    monthly_rent = 0
+    prohibited_practices_when = ""
+    prohibited_practices_harm = ""
+    counterclaim_damages_description = ""
+    counterclaim_damages_amount = None
+  elif not counterclaim_candidates["prohibited"]:
+    prohibited_practices_when = ""
+    prohibited_practices_harm = ""
+
+  # ----- FAIR HOUSING DEFAULTS -----
+  if not defense_fair_housing:
+    fair_housing_explanation = ""
+  if not defense_fair_housing or not fair_housing_basis['national_origin']:
+    born_outside_us = False
+    country_of_birth = ""
+    comfortable_language = "English"
+    english_reading_ability = 5
+    told_landlord_language_needs = False
+    past_communications_language = "English"
+    landlord_sent_spanish_before = False
+    used_translator_with_landlord = False
+    notice_language = "English only"
+    notice_language_other = ""
+    understood_notice_without_help = True
+    landlord_offered_translation = False
+    believe_english_notice_intentional = False
+    believe_english_notice_intentional_explanation = ""
+  else:
+    if not born_outside_us:
+      country_of_birth = ""
+    if not believe_english_notice_intentional:
+      believe_english_notice_intentional_explanation = ""
+
+  # ----- OTHER DEFENSE DEFAULTS -----
+  if not other_defenses_any:
+    other_defenses_explanation = ""
+
+  set_conditional_defaults = True
+
+---
+
+# =========================================================================
+# QUESTION SCREENS
+# =========================================================================
+
+# -------------------------------------------------------------------------
+# INTRODUCTION
+# -------------------------------------------------------------------------
+
+id: welcome_screen
+section: intro
 question: |
-  Your document is ready.
+  Welcome
 subquestion: |
-  Thank you for using this interview.
+  This tool helps you answer your Florida eviction case.
+
+  Your landlord filed papers in court to try to make you move out. The law gives
+  you a chance to tell your side. This tool asks you simple questions, then uses
+  your answers to fill out the court paper you need.
+
+  We'll go one step at a time. You don't need to know any legal words. If you can,
+  keep your court papers and your lease nearby — it will make the questions easier
+  to answer.
+continue button field: welcome_screen
+
+---
+terms:
+  Public Housing: Homes or apartments owned and run by the local government. You pay about 30% of your income for rent.
+  HUD Section 8 Housing Choice Voucher Program: A "coupon" from the government that helps you pay rent for a house or apartment you find yourself from a private landlord.
+  HUD Section 8 Project-Based Housing: A specific apartment building where the government helps pay the rent. If you move out, the help stays with the building, not with you.
+  HUD HOME Investment Partnerships Program: A grant given to local cities to build or fix up affordable homes for rent or for people buying their first home.
+  HUD Housing Opportunities for Persons With AIDS: Housing help and support services specifically for low-income people living with HIV/AIDS and their families.
+  HUD McKinney-Vento Act Homelessness Programs: Special help and temporary housing for people and families who are currently homeless or at risk of losing their home.
+  HUD Section 202 Housing For The Elderly: Affordable apartments and help with daily tasks (like cleaning or cooking) for people age 62 or older.
+  HUD Section 811 Housing For People With Disabilities: Affordable apartments and support services for adults with long-term disabilities so they can live on their own.
+  HUD Section 236 Multifamily Rental Housing: Older apartment buildings where the government helped the owner with the mortgage so they could keep rents lower for tenants.
+  HUD Section 221 d 3 BMIR Housing: Apartments where the owner got a low-interest loan. In return, they must charge a fixed, lower rent that is below the normal market price.
+  USDA Section 515 Rural Development Housing: Affordable apartments located in rural or country areas for families, seniors, or people with disabilities.
+  USDA Sections 514 and 516 Farm Labor Housing: Housing built specifically for farmworkers and their families to live in while they work nearby.
+  USDA Section 533 Housing Preservation Grants: Money given to local groups to help low-income homeowners in rural areas repair or fix up their houses.
+  USDA Section 538 Multifamily Rental Housing: A program that helps private lenders build more affordable rental apartments in rural towns and small cities.
+  Low-Income Housing Tax Credit: The most common type of affordable housing. The government gives a tax break to builders to keep rents lower than normal for many years.
+---
+---
+
+id: government_funding
+section: intro
+question: Does the government help pay for your housing?
+subquestion: |
+  Choose **Yes** if your rent or home is paid for, even in part, by any of the
+  programs below. Not sure? Many of these come with a voucher, a special apartment,
+  or paperwork from a housing office. Tap a program name to see what it means.
+
+  <ul>
+    <li>{Public Housing}</li>
+    <li>{HUD Section 8 Housing Choice Voucher Program}</li>
+    <li>{HUD Section 8 Project-Based Housing}</li>
+    <li>{HUD HOME Investment Partnerships Program}</li>
+    <li>{HUD Housing Opportunities for Persons With AIDS|HUD Housing Opportunities for Persons With AIDS (HOPWA)}</li>
+    <li>{HUD McKinney-Vento Act Homelessness Programs}</li>
+    <li>{HUD Section 202 Housing For The Elderly}</li>
+    <li>{HUD Section 811 Housing For People With Disabilities}</li>
+    <li>{HUD Section 236 Multifamily Rental Housing}</li>
+    <li>{HUD Section 221 d 3 BMIR Housing|HUD Section 221(d)(3) BMIR Housing}</li>
+    <li>{USDA Section 515 Rural Development Housing}</li>
+    <li>{USDA Sections 514 and 516 Farm Labor Housing}</li>
+    <li>{USDA Section 533 Housing Preservation Grants}</li>
+    <li>{USDA Section 538 Multifamily Rental Housing}</li>
+    <li>{Low-Income Housing Tax Credit|Low-Income Housing Tax Credit (LIHTC)}</li>
+  </ul>
+field: government_funding
+buttons:
+  - "No": False
+  - "Yes": True
+---
+
+id: government_funding_warning
+section: intro
+question: You May Be Able to Get Free Help
+subquestion: |
+  Because the government helps pay for your housing, you may have extra protections.
+  A group like Community Legal Services may be able to help you for free. This tool
+  will still build a draft answer you can use.
+
+  **Important: how much notice the landlord must give you**
+
+  * **If you're being evicted for not paying rent:** A federal law called the
+    CARES Act, and other federal laws, require the landlord to give you at least
+    **30 days** of written notice before filing an eviction.
+  * **If you're being evicted for another reason** (like breaking a lease rule):
+    Florida law requires at least **7 days** of written notice.
+
+  Keep this in mind as you answer the next questions.
+field: government_funding_warning
+back button: True
+back button label: Go Back
+
+---
+
+id: government_housing_type
+section: intro
+question: What kind of housing help do you get?
+subquestion: |
+  Pick the one that fits best. If you're not sure, choose "I don't know" — that's
+  okay.
+fields:
+  - Housing type: government_housing_type
+    datatype: radio
+    choices:
+      - Section 8 Housing Choice Voucher
+      - Public Housing
+      - Other government-assisted housing
+      - I don't know
+
+---
+
+# -------------------------------------------------------------------------
+# CASE INFORMATION
+# -------------------------------------------------------------------------
+
+id: florida_case
+section: case_info
+question: Are you being evicted in Florida?
+subquestion: |
+  This tool only works for evictions in the state of Florida.
+field: florida_case
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: not_florida_exit
+event: not_florida_exit
+prevent going back: True
+section: case_info
+question: This Tool Is for Florida Only
+subquestion: |
+  It looks like your case is **not** in Florida. The laws and court papers are
+  different in each state, so this tool won't work for you.
+
+  Please look for free legal help in your own state.
 buttons:
   - Exit: exit
-  - Restart: restart
+    url: https://www.lsc.gov/grants/our-grantees
+  - Start over: restart
+
+---
+
+id: intro_started
+section: case_info
+question: |
+  Let's Get Started
+subquestion: |
+  Before you begin, try to have these nearby:
+
+  * The court papers you got from the landlord
+  * Your lease
+  * Any notice or letter the landlord sent you
+
+  Having them close by makes the questions easier to answer. If you need to stop,
+  your answers are saved. You can come back and pick up right where you left off.
+continue button field: info_started
+
+---
+
+id: defendant_name
+section: case_info
+question: What is your name?
+subquestion: |
+  Write your name exactly the way it appears on the court papers — even if it's
+  spelled wrong there. The court matches your answer to their file.
+fields:
+  - First: defendant_first
+    datatype: text
+  - Middle: defendant_middle
+    datatype: text
+    required: False
+  - Last: defendant_last
+    datatype: text
+
+---
+
+id: county_filed
+section: case_info
+question: What county is your case in?
+subquestion: |
+  Look at the very top of your court papers. It should say something like:
+  "In the County Court of the 9th Judicial Circuit in and for **Orange County**,
+  Florida." Pick that county from the list.
+fields:
+  - County: county_filed
+    datatype: dropdown
+    choices:
+      - Alachua
+      - Baker
+      - Bay
+      - Bradford
+      - Brevard
+      - Broward
+      - Calhoun
+      - Charlotte
+      - Citrus
+      - Clay
+      - Collier
+      - Columbia
+      - DeSoto
+      - Dixie
+      - Duval
+      - Escambia
+      - Flagler
+      - Franklin
+      - Gadsden
+      - Gilchrist
+      - Glades
+      - Gulf
+      - Hamilton
+      - Hardee
+      - Hendry
+      - Hernando
+      - Highlands
+      - Hillsborough
+      - Holmes
+      - Indian River
+      - Jackson
+      - Jefferson
+      - Lafayette
+      - Lake
+      - Lee
+      - Leon
+      - Levy
+      - Liberty
+      - Madison
+      - Manatee
+      - Marion
+      - Martin
+      - Miami-Dade
+      - Monroe
+      - Nassau
+      - Okaloosa
+      - Okeechobee
+      - Orange
+      - Osceola
+      - Palm Beach
+      - Pasco
+      - Pinellas
+      - Polk
+      - Putnam
+      - Santa Rosa
+      - Sarasota
+      - Seminole
+      - St. Johns
+      - St. Lucie
+      - Sumter
+      - Suwannee
+      - Taylor
+      - Union
+      - Volusia
+      - Wakulla
+      - Walton
+      - Washington
+
+---
+
+id: circuit_court_confirmation
+section: case_info
+question: Here Is Your Court
+subquestion: |
+  You told us your case is in **${ county_filed } County**. That means your case is in:
+
+  **${ court_caption }**
+
+  Check that this matches the top of your court papers. If it doesn't, press
+  **Back** and choose a different county.
+continue button field: circuit_court_confirmation
+
+---
+
+id: case_number
+section: case_info
+question: What is your case number?
+subquestion: |
+  Look at your court papers. The case number is usually at the top right of the
+  first page. It is a mix of numbers and letters. Copy it exactly.
+fields:
+  - Case Number: case_number
+    datatype: text
+
+---
+
+id: has_written_lease
+section: case_info
+question: Do you have a written lease?
+subquestion: |
+  Choose **Yes** if you and the landlord signed a lease or rental agreement — on
+  paper or online. Choose **No** if your agreement was only spoken.
+
+  **Why we ask:** Some of your rights depend on whether the agreement was in
+  writing, and the court paper needs to describe your agreement correctly.
+field: has_written_lease
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: business_or_person
+section: case_info
+question: Who is suing you — a person or a business?
+subquestion: |
+  The one suing you is called the **plaintiff**. Look at the front page of your
+  court papers to see who it is.
+
+  - Choose **Person** if it's a person's name (like "John Smith").
+  - Choose **Business** if it's a company name (like "ABC Rentals, LLC").
+
+  This matters because a business has extra rules it must follow to sue you.
+field: business_or_person
+buttons:
+  - Person: person
+  - Business: business
+
+---
+
+id: plaintiff_name_screen
+section: case_info
+question: Who is suing you?
+subquestion: |
+  Look at the front page of your court papers for the **plaintiff** — the person
+  suing you. Write their name exactly the way it appears there.
+fields:
+  - First name: plaintiff_first
+    datatype: text
+  - Middle name: plaintiff_middle
+    datatype: text
+    required: False
+  - Last name: plaintiff_last
+    datatype: text
+
+---
+
+id: business_name_screen
+section: case_info
+question: Who is suing you?
+subquestion: |
+  Look at the front page of your court papers for the **company** suing you. Write
+  the company's name exactly the way it appears there.
+fields:
+  - Company Name: business_name
+    datatype: text
+
+---
+
+id: lawyer_signed_court_papers
+section: case_info
+question: Did a lawyer sign the court papers?
+subquestion: |
+  Look at the end of the court papers for a signature. If you see a law firm's name
+  or a "Florida Bar number," then a lawyer signed them — choose **Yes**.
+field: lawyer_signed_court_papers
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: bar_number
+section: case_info
+question: What is the law firm name or Bar number?
+subquestion: |
+  You can find these near the lawyer's signature at the end of the court papers.
+  It's okay to skip one if you can't find it.
+fields:
+  - Name of Law Firm: law_firm
+    required: False
+  - Bar Number: bar_number
+    required: False
+    datatype: text
+
+---
+
+id: plaintiff_is_landlord
+section: case_info
+question: Is the one suing you the same as your landlord?
+subquestion: |
+  **Why we ask:** Only the owner of the property or lessor named in your lease has
+  the right to evict you. There are also instances when a property manager may file
+  the case.
+
+  Is the name suing you the same as the owner of the property or lessor named in
+  your lease?
+field: plaintiff_is_landlord
+# String values on purpose. Mixing True/False with a text value makes
+# docassemble save the answer as the text "True"/"False", which breaks every
+# boolean test downstream.
+buttons:
+  - No: "no"
+  - I'm not sure: "unsure"
+  - Yes: "yes"
+
+---
+
+id: actual_landlord_name
+section: case_info
+question: Who is the landlord on your lease?
+subquestion: |
+  Write the landlord's name exactly the way it appears on your lease.
+fields:
+  - Landlord name: actual_landlord_name
+    datatype: text
+
+---
+
+id: building_ownership_changed
+section: case_info
+question: Did the building change owners after you signed your lease?
+subquestion: |
+  **Why we ask:** If the building was sold, the new owner may not have set up your
+  lease the right way. That can affect whether they are allowed to evict you.
+field: building_ownership_changed
+# String values on purpose (see plaintiff_is_landlord).
+buttons:
+  - No: "no"
+  - I don't know: "unknown"
+  - Yes: "yes"
+
+---
+
+# -------------------------------------------------------------------------
+# COMPLAINT
+# -------------------------------------------------------------------------
+
+id: complaint_intro
+section: answer
+question: Now Let's Answer the Landlord's Claims
+subquestion: |
+  Your landlord's court papers are called the **complaint**. The complaint is a list
+  of short, numbered statements that say why the landlord wants you to move out.
+
+  Now you get to respond to each statement, one at a time. For each one, you'll say
+  whether you **agree** or **disagree**:
+
+  * **Agree (Admit):** You're saying the statement is true. Be careful — once you
+    agree, you usually can't argue against it later. Only agree with things you know
+    are correct.
+
+  * **Disagree (Deny):** You're saying the statement is wrong, or you're not sure.
+    This keeps your right to argue and show proof in court.
+
+  First, we'll count the statements. Then we'll go through them one by one.
+continue button field: complaint_intro
+
+---
+
+id: complaint_paragraph_count
+section: answer
+question: How many numbered statements are in the complaint?
+subquestion: |
+  Take out the landlord's court papers (the **complaint**) and count the numbered
+  statements.
+
+  - Most statements have a number next to them (1, 2, 3, and so on). Count the
+    numbers.
+  - If they are **not** numbered, count each statement yourself — even a statement
+    that is only one sentence counts as one.
+fields:
+  - Number of statements: complaint_paragraph_count
+    datatype: integer
+    min: 1
+
+---
+
+id: paragraph_response
+section: answer
+question: |
+  Statement ${ i + 1 }: do you agree or disagree?
+subquestion: |
+  **This is statement ${ i + 1 } of ${ complaint_paragraph_count }.**
+
+  Read statement ${ i + 1 } in the landlord's court papers carefully, then choose:
+
+  - **Agree** if everything in it is true and correct.
+  - **Disagree** if any part of it is wrong.
+  - **Disagree** if you're not sure.
+  - **Disagree** if you don't understand it.
+
+  When in doubt, it's safer to choose **Disagree**.
+field: paragraph_responses[i].response
+buttons:
+  - Agree: admit
+  - Disagree: deny
+
+---
+
+id: complaint_review
+section: answer
+question: Check Your Answers
+subquestion: |
+  Here are your answers to each statement. Look them over. If you want to change
+  something, use the **Back** button.
+
+  ---
+
+  % for i in range(complaint_paragraph_count):
+  **Statement ${ i + 1 }:**
+  % if paragraph_responses[i].response == "admit":
+  [**Agree**] (You agree with this statement)
+  % else:
+  [**Disagree**] (You disagree with this statement)
+  % endif
+
+  % endfor
+
+  ---
+continue button field: complaint_review_complete
+continue button label: Continue
+back button: True
+back button label: Go Back
+
+---
+
+# -------------------------------------------------------------------------
+# NOTICE & PAPERWORK
+# -------------------------------------------------------------------------
+
+id: counterclaim_intro
+section: notice_paperwork
+question: |
+  Reasons You Might Be Able to Stay
+subquestion: |
+  Next, we'll ask questions to find out if you have a legal reason you should not
+  be evicted. These are called **affirmative defenses**. A defense can help even if
+  part of what the landlord said is true. For example: you held back rent because
+  the roof was caving in, and you told the landlord in writing first.
+
+  Just answer honestly. We'll add the reasons that fit your answers to your court
+  paper.
+
+  **Note:** Near the end, if your answers show the landlord may owe *you* money —
+  for example, because they shut off your utilities or didn't make serious
+  repairs — we'll ask whether you want to add a claim for that money. In court
+  this is called a **counterclaim**.
+continue button field: counterclaim_intro
+
+---
+
+id: eviction_reason
+section: notice_paperwork
+question: Is the landlord evicting you for not paying rent?
+subquestion: |
+  Pick the answer that fits your case. If you're not sure why, that's okay — choose
+  "I'm not sure."
+field: eviction_reason
+buttons:
+  - "No — it's for another reason": other
+  - "I'm not sure": unsure
+  - "Yes — for not paying rent": nonpayment
+
+---
+
+id: received_written_notice
+section: notice_paperwork
+question: Did the landlord give you a written notice before the court papers?
+subquestion: |
+  We mean a letter or note (before the court case) that told you to pay rent, fix
+  something, or move out.
+
+  **Why we ask:** Florida law says the landlord must give you a proper written
+  notice **before** they can take you to court. If they skipped this step, the
+  eviction may not be valid.
+field: received_written_notice
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: notice_title
+section: notice_paperwork
+question: What is the notice called?
+subquestion: |
+  Look at the top of the notice for its title. It's usually something like
+  "3-Day Notice to Pay Rent or Quit" or "30-Day Notice to Vacate." Type the title
+  here.
+fields:
+  - Notice title: notice_title
+    datatype: text
+    hint: e.g., "3-Day Notice to Pay or Quit"
+
+---
+
+id: notice_date
+section: notice_paperwork
+question: What date is written on the notice?
+subquestion: |
+  Look for a date printed on the notice itself.
+fields:
+  - Notice Date: notice_date
+    datatype: date
+
+---
+
+id: notice_received_date
+section: notice_paperwork
+question: What date did you actually get the notice?
+subquestion: |
+  This is the day the notice reached you — which may be different from the date
+  printed on it.
+
+  **Why we ask:** If the government helps pay for your housing, there are special
+  time limits. The landlord usually must file within 45 days of the problem. If you
+  think this case was filed more than 45 days after the problem started, you can call
+  the Community Legal Services Helpline to talk to a lawyer: **1-800-405-1417**.
+fields:
+  - Date Received: notice_received_date
+    datatype: date
+
+---
+
+id: notice_days_to_act
+section: notice_paperwork
+question: How many days did the notice give you to act?
+subquestion: |
+  Look at the notice. It should say how long you had to pay, fix the problem, or
+  move out.
+fields:
+  - Days to act: notice_days_to_act
+    datatype: radio
+    choices:
+      - 3 days
+      - 7 days
+      - 30 days
+      - More than 30 days
+      - Other
+
+---
+
+id: notice_amount_correct
+section: notice_paperwork
+question: Is the money amount on the notice correct?
+subquestion: |
+  Look at the dollar amount the notice says you owe. Does it match what you really
+  owe?
+field: notice_amount_correct
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: notice_amount_matches_court
+section: notice_paperwork
+question: Does the amount on the notice match the amount on the court papers?
+subquestion: |
+  Compare the dollar amount on the notice to the dollar amount on the court papers.
+
+  **Why we ask:** The two amounts are supposed to match. If they're different, that
+  can be a mistake you can point out in court.
+field: notice_amount_matches_court
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: amount_you_believe_owed
+section: notice_paperwork
+question: How much do you think you really owe?
+subquestion: |
+  Give your best honest guess of the amount of rent you owe. If you don't think you
+  owe anything, enter 0.
+fields:
+  - Amount: amount_you_believe_owed
+    datatype: currency
+    min: 0
+
+---
+
+id: notice_includes_nonrent_fees
+section: notice_paperwork
+question: Does the notice include extra charges that aren't rent?
+subquestion: |
+  Extra charges could be things like late fees, pet fees, or repair costs.
+
+  **Why we ask:** In Florida, a 3-day notice can only ask for **rent**. It is not
+  supposed to include other fees.
+field: notice_includes_nonrent_fees
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: threatened_eviction_for_fees
+section: notice_paperwork
+question: Were you told you'd be evicted if you didn't pay those extra charges?
+subquestion: |
+  If yes, tell us who said it and when.
+fields:
+  - Were you threatened?: threatened_eviction_for_fees
+    datatype: yesnoradio
+  - What happened?: threatened_eviction_explanation
+    datatype: area
+    show if: threatened_eviction_for_fees
+
+---
+
+id: notice_has_landlord_info
+section: notice_paperwork
+question: Does the notice show the landlord's name and street address?
+subquestion: |
+  Look on the notice for the landlord's name and a real street address (not just a
+  P.O. box). If you see them, choose **Yes** and copy them in.
+fields:
+  - Does it show the landlord's name and address?: notice_has_landlord_info
+    datatype: yesnoradio
+  - Landlord's name (as shown on the notice): notice_landlord_name
+    datatype: text
+    show if: notice_has_landlord_info
+  - Landlord's street address (as shown on the notice): notice_landlord_address
+    datatype: area
+    rows: 3
+    show if: notice_has_landlord_info
+
+---
+
+id: notice_has_payment_instructions
+section: notice_paperwork
+question: Does the notice tell you how to pay or where to return the keys?
+subquestion: |
+  **Why we ask:** A proper notice must tell you exactly what to do — like where and
+  how to pay your rent, or how to move out. If it doesn't, the notice may not be
+  valid.
+field: notice_has_payment_instructions
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: how_received_papers
+section: notice_paperwork
+question: How did you get the court papers?
+subquestion: |
+  Pick the way the court papers reached you. **Why we ask:** the papers must be
+  delivered to you the right way. If they weren't, you can point that out in court.
+fields:
+  - How you got them: how_received_papers
+    datatype: radio
+    choices:
+      - Handed to me personally
+      - Handed to someone else in the house
+      - Taped to the door/posted and mailed
+      - Taped to the door/posted only
+      - Mailed only
+      - Other (please explain below)
+  - Please explain: how_received_papers_other
+    datatype: area
+    show if:
+      variable: how_received_papers
+      is: Other (please explain below)
+
+---
+
+# -------------------------------------------------------------------------
+# PAYMENTS & RENT
+# -------------------------------------------------------------------------
+
+id: personal_rent_share
+section: payments
+question: How much rent do you pay yourself each month?
+subquestion: |
+  This is the part **you** pay out of your own pocket — not the part the government
+  pays for you.
+fields:
+  - Your share: personal_rent_share
+    datatype: currency
+    min: 0
+
+---
+
+id: landlord_demanded_full_rent
+section: payments
+question: Did the landlord ask you to pay the full rent, including the government's part?
+subquestion: |
+  **Why we ask:** When the government helps pay your rent, the landlord is not
+  allowed to make you pay the government's share.
+field: landlord_demanded_full_rent
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: rent_officially_late_day
+section: payments
+question: What day is your rent counted as late?
+subquestion: |
+  Check your lease for words like "due date," "date due," "grace period," or
+  "late charge." Tell us what day your rent becomes late.
+fields:
+  - When rent is late: rent_officially_late_day
+    datatype: area
+    rows: 2
+
+---
+
+id: attempted_payment_after_notice
+section: payments
+question: After you got the notice, did you try to pay any rent?
+subquestion: |
+  Even a partial payment counts. Choose **Yes** if you tried to give the landlord
+  any rent money after the notice.
+field: attempted_payment_after_notice
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_accepted_payment
+section: payments
+question: Did the landlord take the money?
+field: landlord_accepted_payment
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: have_payment_receipt
+section: payments
+question: ${ "Do you have a receipt or photo of that payment?" if landlord_accepted_payment else "Do you have proof that you tried to pay?" }
+subquestion: |
+  % if landlord_accepted_payment:
+  For example: a receipt, a bank record, or a photo showing you paid.
+  % else:
+  Even though the landlord didn't take it, proof that you tried to pay can help.
+  For example: a copy of the money order or check, or a text or email offering the rent.
+  % endif
+field: have_payment_receipt
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: payment_receipt_upload
+section: payments
+question: |
+  Upload your receipt or photo (optional)
+subquestion: |
+  You can add a picture or file now, or skip this and add it later. It's optional.
+fields:
+  - no label: payment_receipt_upload
+    datatype: file
+    required: False
+
+---
+
+id: landlord_returned_payment
+section: payments
+question: Did the landlord take the money and then give it back later?
+field: landlord_returned_payment
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: how_long_kept_payment
+section: payments
+question: How many days did the landlord keep the money before giving it back?
+fields:
+  - Number of days: how_long_kept_payment
+    datatype: integer
+    min: 0
+
+---
+
+id: refused_due_to_nonrent_fees
+section: payments
+question: Did the landlord refuse your money because you didn't pay extra fees?
+subquestion: |
+  By extra fees we mean charges that aren't rent — like late fees or repair costs.
+field: refused_due_to_nonrent_fees
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_allowed_late_payment_before
+section: payments
+question: In the past, did the landlord let you pay late without complaining?
+subquestion: |
+  **Why we ask:** If the landlord often let you pay late before, they may not be
+  able to suddenly hold it against you now.
+field: landlord_allowed_late_payment_before
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: agree_rent_amount
+section: payments
+question: Do you agree with the amount of rent the landlord says you owe?
+subquestion: |
+  **If you choose Yes:** You will need to pay that amount to the court clerk when
+  you file your Answer, and keep paying each time rent is due until the case ends.
+  This protects your right to stay and fight the case.
+
+  **If you choose No:** You'll get a chance to explain why the amount is wrong. You
+  must also ask the court for a hearing within **5 business days** of getting the
+  court papers. This request is called a "Motion to Determine Rent," and you must
+  attach supporting documentation.
+field: agree_rent_amount
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: rent_amount_incorrect_explanation
+section: payments
+question: Why is the amount wrong?
+subquestion: |
+  Tell us in your own words why you think the landlord's number is wrong. For
+  example: payments they didn't count, or charges that aren't really rent.
+fields:
+  - Your reason: rent_amount_incorrect_explanation
+    datatype: area
+
+---
+
+id: request_hearing_initial
+section: payments
+question: Do you want to ask for a hearing about the rent amount?
+subquestion: |
+  **Important:** Once you get the court papers, you have only **5 business days** to
+  ask for this hearing. If you miss that deadline, the judge could make you move out
+  without a trial.
+field: request_hearing_initial
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: hearing_confirm_choice
+section: payments
+question: Are You Sure?
+subquestion: |
+  You chose **No** to a hearing.
+
+  If you don't ask for a hearing, the judge can decide to evict you right away —
+  without ever hearing your side. We want to make sure that's really what you want.
+
+  Please choose one:
+field: hearing_confirm_choice
+buttons:
+  - "Actually, I want a hearing": request
+  - "No, I want to go ahead without a hearing": proceed
+
+---
+
+# -------------------------------------------------------------------------
+# HOME CONDITIONS (Habitability & Quiet Enjoyment)
+# -------------------------------------------------------------------------
+
+id: home_has_repair_problems
+section: habitability
+question: Are there serious repair or safety problems in your home?
+subquestion: |
+  We mean things that make your home hard or unsafe to live in — like leaks, mold,
+  no heat or air, bugs, or broken locks.
+
+  **Why we ask:** Your landlord must keep your home safe and livable. If they didn't,
+  that can be a reason you should not be evicted.
+field: home_has_repair_problems
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: repair_problems_checklist
+section: habitability
+question: What problems are in your home?
+subquestion: |
+  Check every problem you have. You can pick more than one.
+fields:
+  - Problems: repair_problems_checklist
+    datatype: checkboxes
+    none of the above: False
+    choices:
+      - Roof or ceiling leaks
+      - Mold growth or water damage
+      - Broken air conditioning or heating
+      - Plumbing issues, raw sewage, or flooding
+      - Broken windows, doors, or locks
+      - Holes in the floors or walls
+      - Pests (termites, roaches, rats, or bedbugs)
+      - Unsafe electrical wiring
+      - Other
+
+---
+
+id: repair_problems_description
+section: habitability
+question: Tell us more about each problem.
+subquestion: |
+  Here is what you picked:
+
+  % for problem in repair_problems_checklist.true_values():
+  * ${ problem }
+  % endfor
+
+  Now describe each one in your own words. What is wrong, where is it, and how long
+  has it been going on?
+
+  For example: "The AC has leaked water into the hallway every time it rains for the
+  past 3 months."
+fields:
+  - Description: repair_problems_description
+    datatype: area
+    rows: 6
+
+---
+
+id: told_landlord_about_problems
+section: habitability
+question: Did you tell the landlord about these problems?
+subquestion: |
+  **Why we ask:** It helps your case if you can show you let the landlord know and
+  gave them a chance to fix things.
+field: told_landlord_about_problems
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: when_first_told_landlord
+section: habitability
+question: When did you first tell the landlord?
+subquestion: |
+  Give your best guess of the date you first told them about the problems.
+fields:
+  - Date: when_first_told_landlord
+    datatype: date
+
+---
+
+id: how_told_landlord
+section: habitability
+question: How did you tell them?
+subquestion: |
+  Pick the main way you let the landlord know.
+fields:
+  - How you told them: how_told_landlord
+    datatype: radio
+    choices:
+      - Text message
+      - Email
+      - Letter
+      - Tenant Portal/App
+      - Verbally (in person or phone)
+      - Other
+
+---
+
+id: have_proof_of_complaint
+section: habitability
+question: Do you have proof that you told the landlord?
+subquestion: |
+  For example: saved text messages, emails, letters, or someone who saw or heard you
+  tell them.
+field: have_proof_of_complaint
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: have_proof_request_repairs_upload
+section: habitability
+question: |
+  Upload your proof (optional)
+subquestion: |
+  For example: screenshots of texts, emails, or letters you sent the landlord about
+  the problems. You can skip this and add it later.
+fields:
+  - no label: have_proof_request_repairs_upload
+    datatype: file
+    required: False
+
+---
+
+id: landlord_response_to_complaint
+section: habitability
+question: After you told them, what did the landlord do?
+subquestion: |
+  Check every answer that fits.
+fields:
+  - Response: landlord_response_to_complaint
+    datatype: checkboxes
+    none of the above: False
+    choices:
+      - They fixed everything
+      - They fixed some things
+      - They did nothing
+      - Other
+  - Tell us more: landlord_response_explanation
+    datatype: area
+
+---
+
+id: landlord_promised_to_fix
+section: habitability
+question: Did the landlord ever say in writing they would fix the problems?
+subquestion: |
+  We mean a letter, text, or email where they said they were "working on it" or
+  would fix it "as soon as possible."
+field: landlord_promised_to_fix
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: followed_landlord_instructions
+section: habitability
+question: Did you do what the landlord asked, as best you could?
+subquestion: |
+  For example: letting them in to make repairs, or doing what they told you to do
+  about the problem.
+field: followed_landlord_instructions
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_blamed_tenant
+section: habitability
+question: Did the landlord blame you for problems they failed to fix?
+field: landlord_blamed_tenant
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_reserved_right_letter
+section: habitability
+question: |
+  Do you have a letter or email where the landlord said they could end your lease anytime while still refusing to make repairs?
+field: landlord_reserved_right_letter
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_reserved_right_letter_upload
+section: habitability
+question: |
+  Upload that letter or email (optional)
+subquestion: |
+  You can add it now or skip and add it later.
+fields:
+  - no label: landlord_reserved_right_letter_upload_upload
+    datatype: file
+    required: False
+
+---
+
+id: landlord_threatened_eviction_for_promise_to_pay
+section: habitability
+question: Did the landlord ever say you'd be evicted unless you signed something to pay extra charges?
+field: landlord_threatened_eviction_for_promise_to_pay
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: eviction_to_silence_complaints
+section: habitability
+question: Do you think the landlord is evicting you to avoid fixing your home?
+subquestion: |
+  In other words, do you feel they want you gone so they don't have to deal with
+  the repairs you asked for?
+field: eviction_to_silence_complaints
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: housing_authority_inspected
+section: habitability
+question: Did the housing authority inspect your home because of these problems?
+subquestion: |
+  For example: a Section 8 or housing authority inspector came to your home, the
+  home failed the inspection, or the housing authority stopped paying its part of
+  the rent because of the problems.
+
+  Pick the one that fits best.
+fields:
+  - What happened: housing_authority_inspected
+    datatype: radio
+    choices:
+      - "Yes — it failed inspection, and the housing authority stopped paying its part of the rent": failed_hap_terminated
+      - "Yes — it failed inspection": failed
+      - "Yes — it was inspected, but I'm not sure of the result": inspected
+      - "No, or I don't know": none
+
+---
+
+id: conditions_made_home_unusable
+section: habitability
+question: Did these problems make part of your home unsafe or impossible to use?
+subquestion: |
+  **For example:** Did you have to stop using a room, or sleep somewhere else,
+  because of these problems?
+field: conditions_made_home_unusable
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: stopped_using_rooms_explanation
+section: habitability
+question: Which rooms or areas did you have to stop using?
+subquestion: |
+  Tell us which parts of your home you couldn't use, and why.
+fields:
+  - Your answer: stopped_using_rooms_explanation
+    datatype: area
+
+---
+
+id: stopped_paying_for_alternative_housing
+section: habitability
+question: Did you stop paying rent because you had to pay to stay somewhere else?
+subquestion: |
+  For example: you paid for a motel or stayed with family because your home wasn't
+  safe to live in.
+field: stopped_paying_for_alternative_housing
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: alternative_housing_explanation
+section: habitability
+question: Where did you stay, and how much did it cost?
+subquestion: |
+  Tell us where you stayed and how much you had to pay for it.
+fields:
+  - How much it cost: alternative_housing_explanation
+    datatype: currency
+    min: 0
+  - Where you stayed: alternative_house_explanation
+    datatype: area
+
+---
+
+id: health_issues_from_conditions
+section: habitability
+question: Did the home's condition make you or your family sick?
+subquestion: |
+  For example: trouble breathing, rashes, or other health problems caused by mold,
+  pests, or other conditions.
+field: health_issues_from_conditions
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: health_issues_explanation
+section: habitability
+question: Tell us about the health problems.
+subquestion: |
+  Who got sick, what happened, and how it's connected to the home's condition.
+fields:
+  - Your answer: health_issues_explanation
+    datatype: area
+
+---
+
+id: defense_repairs_withheld
+section: habitability
+question: Did you hold back rent because the landlord wouldn't make repairs?
+subquestion: |
+  We mean: you chose not to pay some or all of your rent because the problems
+  weren't being fixed.
+field: defense_repairs_withheld
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: repairs_notice_sent
+section: habitability
+question: Did you send the landlord a written notice saying why you weren't paying?
+subquestion: |
+  **Why we ask:** To hold back rent the right way, Florida law usually requires you
+  to tell the landlord in writing first.
+field: repairs_notice_sent
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: repairs_notice_copy
+section: habitability
+question: Do you have a copy of that written notice?
+field: repairs_notice_copy
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: repairs_notice_upload
+section: habitability
+question: Upload that written notice (optional)
+subquestion: |
+  You can add it now or skip and add it later.
+fields:
+  - Upload (optional): repairs_notice_upload
+    datatype: file
+    required: False
+
+---
+
+id: repairs_withheld_explanation
+section: habitability
+question: Why did you hold back rent?
+subquestion: |
+  Tell us in your own words why you decided not to pay, and what problems weren't
+  fixed.
+fields:
+  - Your reason: repairs_withheld_explanation
+    datatype: area
+
+---
+
+# -------------------------------------------------------------------------
+# LANDLORD BEHAVIOR (Retaliation & Privacy)
+# -------------------------------------------------------------------------
+
+id: landlord_conduct_any
+section: landlord_conduct
+question: Has the landlord done anything like this?
+subquestion: |
+  Has the landlord, or someone working for them, done any of these things?
+
+  * Threatened again and again to evict you
+  * Made you feel unsafe or stressed in your home
+  * Come into your home without proper notice, or at a time they weren't allowed to
+  % if home_has_repair_problems:
+  * Falsely said you stopped them from making repairs
+  % endif
+  * Pressured you to sign new papers that change your lease
+  * Tried to force you out, like shutting off your utilities, changing the locks, removing doors, or taking your belongings
+
+  **Why we ask:** Some of these are against the law and may help your case. If you
+  choose **Yes**, we'll ask about each one.
+field: landlord_conduct_any
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_evicting_as_punishment
+section: landlord_conduct
+question: Has the landlord threatened to evict you again and again?
+subquestion: |
+  We mean repeated threats — by the landlord or someone working for them — to make
+  you move out.
+
+  **Why we ask:** A landlord is not allowed to evict you to punish you for standing
+  up for your rights. This is called "retaliation."
+field: landlord_evicting_as_punishment
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: retaliation_reasons
+section: landlord_conduct
+question: Why do you think the landlord is punishing you?
+subquestion: |
+  Check every reason that fits.
+fields:
+  - Reasons: retaliation_reasons
+    datatype: checkboxes
+    none of the above: False
+    choices:
+      - I complained to the landlord about their failure to make repairs.
+      - I complained to a governmental agency responsible for enforcing building, housing, or health code violations.
+      - I organized with other tenants/joined a union.
+      - I used my fair housing rights (for example, I asked for a change because of a disability, or I reported the landlord for discrimination).
+      - I paid rent to my building's condo or homeowners' association because the landlord didn't pay them.
+      - I'm in the military and ended my lease under the rules for servicemembers.
+      - Other (please explain below)
+  - Other explanation: retaliation_other_explanation
+    datatype: area
+    show if:
+      variable: retaliation_reasons['Other (please explain below)']
+      is: True
+
+---
+
+id: retaliation_proof
+section: landlord_conduct
+question: Can you prove the landlord threatened to evict you?
+subquestion: |
+  For example: texts, emails, letters, or a witness. This also counts if they told
+  you that you can't stay after your lease ends.
+field: retaliation_proof
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: eviction_shortly_after_complaint
+section: landlord_conduct
+question: Did the eviction come soon after you complained?
+subquestion: |
+  **Why we ask:** When an eviction comes right after you complain, it can be a sign
+  the landlord is punishing you for speaking up.
+field: eviction_shortly_after_complaint
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: time_between_complaint_and_eviction
+section: landlord_conduct
+question: How much time passed between your complaint and the eviction?
+subquestion: |
+  Your best guess is fine — for example, "about 2 weeks" or "a month."
+fields:
+  - How much time: time_between_complaint_and_eviction
+    datatype: area
+    rows: 2
+
+---
+
+id: landlord_behavior_unsafe
+section: landlord_conduct
+question: Does the landlord's behavior make you feel unsafe or stressed at home?
+field: landlord_behavior_unsafe
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_behavior_unsafe_explanation
+section: landlord_conduct
+question: What did the landlord do that made you feel unsafe or stressed?
+subquestion: |
+  Tell us what happened, and when, as best you can remember.
+fields:
+  - What happened: landlord_behavior_unsafe_explanation
+    datatype: area
+
+---
+
+id: landlord_entered_without_notice
+section: landlord_conduct
+question: Did the landlord or a worker come into your home without proper notice, or at a time they weren't allowed to?
+subquestion: |
+  **Florida law:** Except in an emergency, or if you said it was okay, the landlord must:
+
+  * give you at least **24 hours' notice** before coming in to make repairs, and
+  * come in only between **7:30 a.m. and 8:00 p.m.**
+field: landlord_entered_without_notice
+buttons:
+  - No: False
+  - I don't know: False
+  - Yes: True
+
+---
+
+id: landlord_gave_12hour_notice
+section: landlord_conduct
+question: Did they give you at least 24 hours' notice before coming in?
+subquestion: |
+  If this happened more than once, choose **No** if even one time they gave you
+  less than 24 hours' notice.
+field: landlord_gave_12hour_notice
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: entry_time_proper
+section: landlord_conduct
+question: Did they always come in between 7:30 a.m. and 8:00 p.m.?
+subquestion: |
+  If even one time they came in earlier or later than that, choose **No**.
+field: entry_time_proper
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: improper_entry_times
+section: landlord_conduct
+question: When did they come in at the wrong time?
+subquestion: |
+  If they came in late at night or very early, list the dates and times as best you
+  can remember.
+fields:
+  - Dates and times: improper_entry_times
+    datatype: area
+
+---
+
+# id: gave_permission_to_enter
+# section: landlord_conduct
+# question: Did you ever give the landlord permission to enter without notice, or did they just let themselves in?
+# field: gave_permission_to_enter
+# buttons:
+#   - I gave permission: permission
+#   - They just let themselves in: no_permission
+
+---
+
+id: landlord_falsely_claimed_blocking_repairs
+section: landlord_conduct
+question: Did the landlord falsely say you stopped them from making repairs?
+subquestion: |
+  In other words, did they claim it was your fault the repairs didn't get done,
+  when that wasn't true?
+field: landlord_falsely_claimed_blocking_repairs
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: have_proof_requested_repairs
+section: landlord_conduct
+question: Do you have texts or emails showing you asked for the repairs?
+field: have_proof_requested_repairs
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: proof_requested_repairs_upload
+section: landlord_conduct
+question: |
+  Upload proof that you asked for repairs (optional)
+subquestion: |
+  For example: screenshots of texts or emails you sent the landlord. You can skip
+  this and add it later.
+fields:
+  - no label: proof_requested_repairs_upload
+    datatype: file
+    required: False
+
+---
+
+id: landlord_forced_lease_changes
+section: landlord_conduct
+question: Did the landlord try to pressure you into signing new papers that changed your lease?
+field: landlord_forced_lease_changes
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: landlord_pressure_tactics
+section: landlord_conduct
+question: Did the landlord do any of these to push you to leave?
+subquestion: |
+  Check every one that happened. If none did, leave them all unchecked.
+fields:
+  - Pressure Tactics: landlord_pressure_tactics
+    datatype: checkboxes
+    none of the above: True
+    # Limited to the prohibited practices listed in Fla. Stat. § 83.67 (client
+    # review 9/23/26).
+    choices:
+      - Shut off utilities (water, power, heat)
+      - Changed the locks or otherwise denied access
+      - Removed doors or other structural components
+      - Removed personal belongings
+      - Other (please explain below)
+  - Tell us more: pressure_tactics_explanation
+    required: False
+    datatype: area
+
+---
+
+# -------------------------------------------------------------------------
+# OTHER DEFENSES
+# -------------------------------------------------------------------------
+
+id: defense_fair_housing
+section: defenses
+question: Do you think the landlord treated you unfairly because of who you are?
+subquestion: |
+  The law protects you from being treated unfairly because of your race, color,
+  where you're from, your religion, your sex, having kids, a health condition, a disability,
+  or other protected reasons. This protection is called your **fair housing rights**.
+
+  If a landlord breaks these rules, a state agency called the Florida Commission on
+  Human Relations can look into it.
+
+  Do you think this happened to you?
+field: defense_fair_housing
+buttons:
+  - No: False
+  - I don't know: False
+  - Yes: True
+---
+
+id: fair_housing_basis
+section: defenses
+question: Why do you think the landlord treated you unfairly?
+subquestion: |
+  Check every reason that fits.
+fields:
+  - Reasons: fair_housing_basis
+    datatype: checkboxes
+    none of the above: False
+    choices:
+      - Race or skin color: race_color
+      - Where you or your family are from, or the language you speak: national_origin
+      - Religion: religion
+      - Sex: sex
+      - Having children under 18 living with you, or being pregnant: familial_status
+      - A disability: disability
+      - Something else: other
+
+---
+
+id: born_outside_us
+section: defenses
+question: Were you born outside the United States?
+field: born_outside_us
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: country_of_birth
+section: defenses
+question: What country were you born in?
+fields:
+  - Country: country_of_birth
+    datatype: text
+
+---
+
+id: comfortable_language
+section: defenses
+question: What language are you most comfortable with?
+fields:
+  - Language: comfortable_language
+    datatype: text
+
+---
+
+id: english_reading_ability
+section: defenses
+question: How well can you read legal papers written in English?
+subquestion: |
+  Slide to the number that fits you best.
+
+  1 = Not at all
+  5 = Perfectly
+fields:
+  - Reading Ability: english_reading_ability
+    datatype: range
+    min: 1
+    max: 5
+    step: 1
+
+---
+
+id: told_landlord_language_needs
+section: defenses
+question: Did you tell the landlord you need papers in another language to understand them?
+field: told_landlord_language_needs
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: past_communications_language
+section: defenses
+question: In the past, what language did you use to write to the landlord?
+subquestion: |
+  Think about texts, emails, or letters you sent them before this problem.
+fields:
+  - Language: past_communications_language
+    datatype: text
+
+---
+
+id: landlord_sent_spanish_before
+section: defenses
+question: Before this problem, did the landlord ever write to you in Spanish (or your language)?
+subquestion: |
+  We mean messages or papers the landlord or their office sent you in the language
+  you're most comfortable with.
+field: landlord_sent_spanish_before
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: used_translator_with_landlord
+section: defenses
+question: Did you ever use a translator or a phone app to talk with the landlord?
+field: used_translator_with_landlord
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: notice_language
+section: defenses
+question: What language was the rent notice written in?
+subquestion: |
+  We mean the letter that said you owe rent. Pick the language it was written in.
+fields:
+  - Language: notice_language
+    datatype: radio
+    choices:
+      - English only
+      - Spanish only
+      - Both English and Spanish
+      - Other language
+  - Other language: notice_language_other
+    datatype: area
+    show if:
+      variable: notice_language
+      is: Other language
+
+---
+
+id: understood_notice_without_help
+section: defenses
+question: When you got the notice, did you understand it on your own?
+subquestion: |
+  Or did you have to ask someone else to explain what it meant?
+field: understood_notice_without_help
+buttons:
+  - I understood it on my own: True
+  - I had to ask for help: False
+
+---
+
+id: landlord_offered_translation
+section: defenses
+question: Did the landlord offer to explain the notice in a language you understand?
+field: landlord_offered_translation
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: believe_english_notice_intentional
+section: defenses
+question: Do you think the landlord used English on purpose so you couldn't understand in time?
+fields:
+  - Do you think it was on purpose?: believe_english_notice_intentional
+    datatype: yesnoradio
+  - Tell us why you think so: believe_english_notice_intentional_explanation
+    datatype: area
+    show if: believe_english_notice_intentional
+
+---
+
+id: fair_housing_explanation
+section: defenses
+question: Tell us how the landlord treated you unfairly.
+subquestion: |
+  In your own words, explain what happened and why you feel it was unfair. Add as
+  much detail as you can remember.
+fields:
+  - What happened: fair_housing_explanation
+    datatype: area
+    rows: 6
+
+---
+
+id: other_defenses_any
+section: defenses
+question: Is there any other reason you should be allowed to stay?
+subquestion: |
+  We've covered a lot, but you may know something we didn't ask about. Here are a
+  few examples:
+
+  - The landlord is evicting you just because they're mad you complained.
+  - The landlord is treating you differently because of your race, color, where
+    you're from, your religion, your sex, having kids, a health condition, or a
+    disability.
+  - Your home is dangerous to live in.
+
+  Is there anything else you want the court to know?
+field: other_defenses_any
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: other_defenses_explanation
+section: defenses
+question: Tell us about any other reasons.
+subquestion: |
+  Explain in your own words. Anything you think the judge should know can go here.
+fields:
+  - Your reasons: other_defenses_explanation
+    datatype: area
+
+---
+
+# -------------------------------------------------------------------------
+# MONEY CLAIMS (Counterclaim) — DRAFT pending attorney review (J. Mobley, CLS)
+# -------------------------------------------------------------------------
+
+id: include_counterclaim
+section: counterclaim
+question: Do you want to ask the court for money from the landlord?
+subquestion: |
+  Based on your answers, you may be able to make a claim against the landlord
+  for money. In court this is called a **counterclaim**. It goes in the same
+  court paper as your Answer.
+
+  Your answers point to a possible claim because:
+
+  % if counterclaim_candidates["prohibited"]:
+  * The landlord shut off utilities, locked you out, removed doors, or took your
+    belongings. Florida law lets a tenant ask for money when a landlord does
+    these things.
+  % endif
+  % if counterclaim_candidates["implied"]:
+  * Your home had serious repair problems that the landlord did not fix.
+  % endif
+  % if counterclaim_candidates["good_faith"] and not counterclaim_candidates["prohibited"]:
+  * The landlord's conduct toward you — threats, pressure, or making you feel
+    unsafe in your home.
+  % endif
+  % if counterclaim_candidates["quiet"] and not counterclaim_candidates["prohibited"]:
+  * The landlord came into your home without proper notice.
+  % endif
+
+  **Things to know before you choose:**
+
+  * A counterclaim asks the judge to decide, in this same case, whether the
+    landlord owes you money. The court may charge a separate filing fee for it.
+  * If you can't afford the fee, ask the clerk's office for an **Application for
+    Determination of Civil Indigent Status**. If you qualify, you won't have to
+    pay the fee up front.
+  * You will need to explain what the landlord's actions cost you.
+  * Claims that come from this tenancy may need to be raised now; you may not be
+    able to raise them later.
+  * If you can, talk to a lawyer before deciding. You can call the Community
+    Legal Services Helpline at **1-800-405-1417**.
+
+  You can still file your Answer without a counterclaim.
+field: include_counterclaim
+buttons:
+  - "No — just my Answer": False
+  - "Yes — include a counterclaim": True
+
+---
+
+id: monthly_rent
+section: counterclaim
+question: How much is your monthly rent?
+subquestion: |
+  Enter the full monthly rent under your lease or agreement. If the government
+  pays part of it, enter the full amount, not just your share.
+
+  **Why we ask:** The court paper must state your rent. For some claims, Florida
+  law sets the minimum amount you can recover at three months' rent.
+fields:
+  - Monthly rent: monthly_rent
+    datatype: currency
+    min: 0
+
+---
+
+id: prohibited_practices_details
+section: counterclaim
+question: Tell us more about what the landlord did
+subquestion: |
+  You told us the landlord did the following:
+
+  % for item in landlord_pressure_tactics.true_values():
+  * ${ item }
+  % endfor
+
+  The court paper will describe these actions. Add the details below. On the
+  next screen, we'll ask what it cost you.
+fields:
+  - "When did this happen? Give the dates as best you remember.": prohibited_practices_when
+    datatype: area
+    rows: 2
+  - "What happened, and for how long? For example: the water was off from June 10 to June 15, or the locks were changed and I couldn't get in for two days.": prohibited_practices_harm
+    datatype: area
+
+---
+
+id: counterclaim_damages
+section: counterclaim
+question: What did the landlord's actions cost you?
+subquestion: |
+  Think about money you spent or lost because of everything you described —
+  the repair problems, the landlord's conduct, or utilities being shut off.
+  For example: ruined furniture or clothes, food that spoiled, medical bills, a
+  hotel or staying somewhere else, missed work, or rent you paid for a home you
+  couldn't fully use.
+
+  This is the only place we ask about costs, so include everything here.
+fields:
+  - "Describe what you lost or had to pay for (in words, not a dollar amount):": counterclaim_damages_description
+    datatype: area
+  - "Total dollar amount, if you can estimate it (optional):": counterclaim_damages_amount
+    datatype: currency
+    min: 0
+    required: False
+
+---
+
+# -------------------------------------------------------------------------
+# YOUR RIGHTS
+# -------------------------------------------------------------------------
+
+id: rights_intro
+section: rights
+question: Your Right to a Trial
+subquestion: |
+  You have the right to ask for a **jury** — a group of regular people — to decide
+  your case, instead of a judge deciding alone. The next few questions help you
+  decide what's right for you. There are a few things to know first.
+continue button field: rights_intro
+
+---
+
+id: jury_trial_waiver_in_lease
+section: rights
+question: Does your lease say you can't ask for a jury?
+subquestion: |
+  Some leases include a line that gives up the right to a jury. Look through your
+  lease to check.
+field: jury_trial_waiver_in_lease
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+id: case_decider
+section: rights
+question: Who do you want to decide your case?
+subquestion: |
+  **Good to know:** A jury trial is harder to handle on your own. You may have more
+  steps to do, and it can be tough without a lawyer. Also, if you ask for a jury and
+  later change your mind, the landlord might have to agree to switch.
+field: case_decider
+buttons:
+  - I want a judge to decide my case.: Judge
+  - I want a jury to decide my case.: Jury
+
+---
+
+id: attorney_for_jury_trial
+section: rights
+question: Do you have a lawyer, or plan to get one, for a jury trial?
+subquestion: |
+  A jury trial is a lot to handle alone, so having a lawyer really helps.
+field: attorney_for_jury_trial
+buttons:
+  - No: False
+  - Yes: True
+
+---
+
+# -------------------------------------------------------------------------
+# FILING YOUR ANSWER
+# -------------------------------------------------------------------------
+
+id: defendant_contact
+section: filing
+question: How can the court and the landlord reach you?
+subquestion: |
+  Florida court rules require a person who represents themselves to put their
+  mailing address, phone number, and email address on the papers they file. The
+  court and the landlord (or the landlord's lawyer) will use these to send you
+  notices and papers about your case, so use an address and phone you check.
+fields:
+  - "Mailing address (street, city, state, ZIP):": defendant_address
+    datatype: area
+    rows: 3
+  - Phone number: defendant_phone
+    datatype: text
+  - Email address: defendant_email
+    datatype: email
+    required: False
+    help: |
+      If you have an email address, add it. Court notices are often sent by
+      email. If you don't have one, leave this blank.
+
+---
+
+id: service_method
+section: filing
+question: How will you give the landlord a copy of your Answer?
+subquestion: |
+  After you file your Answer with the court, you must also give a copy to the
+  landlord (or the landlord's lawyer, if they have one). Pick the way you plan to
+  do that.
+
+  **Why we ask:** The last part of your court paper, called the "Certificate of
+  Service," tells the court how you delivered the copy.
+fields:
+  - How you will send it: service_method
+    datatype: radio
+    choices:
+      - Hand delivery
+      - U.S. Mail
+      - Florida Courts E-Filing Portal
+
+---
+
+# -------------------------------------------------------------------------
+# UPLOADED FILES HELPER
+# -------------------------------------------------------------------------
+code: |
+  uploaded_files_list = []
+
+  if defined('payment_receipt_upload') and payment_receipt_upload is not None:
+    try:
+      if payment_receipt_upload.number() > 0:
+        uploaded_files_list.append({"label": "Payment Receipt", "file": payment_receipt_upload})
+    except:
+      pass
+
+  if defined('have_proof_request_repairs_upload') and have_proof_request_repairs_upload is not None:
+    try:
+      if have_proof_request_repairs_upload.number() > 0:
+        uploaded_files_list.append({"label": "Proof of Complaint to Landlord", "file": have_proof_request_repairs_upload})
+    except:
+      pass
+
+  if defined('repairs_notice_upload') and repairs_notice_upload is not None:
+    try:
+      if repairs_notice_upload.number() > 0:
+        uploaded_files_list.append({"label": "Written Notice About Withholding Rent", "file": repairs_notice_upload})
+    except:
+      pass
+
+  if defined('landlord_reserved_right_letter_upload_upload') and landlord_reserved_right_letter_upload_upload is not None:
+    try:
+      if landlord_reserved_right_letter_upload_upload.number() > 0:
+        uploaded_files_list.append({"label": "Landlord Reserved the Right Letter", "file": landlord_reserved_right_letter_upload_upload})
+    except:
+      pass
+
+  if defined('proof_requested_repairs_upload') and proof_requested_repairs_upload is not None:
+    try:
+      if proof_requested_repairs_upload.number() > 0:
+        uploaded_files_list.append({"label": "Proof You Requested Repairs", "file": proof_requested_repairs_upload})
+    except:
+      pass
+
+  has_any_uploads = len(uploaded_files_list) > 0
+  set_uploaded_files = True
+
+---
+
+# -------------------------------------------------------------------------
+# REVIEW SCREEN
+# -------------------------------------------------------------------------
+
+id: review_screen
+section: review
+prevent going back: True
+question: |
+  Check Your Answers
+subquestion: |
+  Review your answers below. Use an **Edit** button to change anything,
+  or press **Continue** if everything looks correct.
+review:
+  - note: |
+      ## Government Housing
+
+      % if government_funding:
+      - **Government-assisted housing:** Yes (${ government_housing_type })
+      % else:
+      - **Government-assisted housing:** No
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_intro'), label='Edit housing type', color='secondary', size='sm') }
+  - note: |
+      ## Your Name & Case Info
+
+      - **Your name:** ${ defendant_first }${ (" " + defendant_middle) if defendant_middle else "" } ${ defendant_last }
+      - **County:** ${ county_filed }
+      - **Case number:** ${ case_number }
+      - **Court:** ${ court_caption }
+      - **Written lease:** ${ "Yes" if has_written_lease else "No" }
+  - note: |
+      ${ action_button_html(url_action('edit_identity'), label='Edit your name & case info', color='secondary', size='sm') }
+  - note: |
+      ## Landlord (Plaintiff)
+
+      - **Plaintiff type:** ${ "Business" if business_or_person == "business" else "Person" }
+      - **Plaintiff name:** ${ plaintiff_name }
+      % if plaintiff_is_landlord == "yes":
+      - **Plaintiff is the landlord:** Yes
+      % elif plaintiff_is_landlord == "unsure":
+      - **Plaintiff is the landlord:** Not sure
+      % else:
+      - **Plaintiff is the landlord:** No — actual landlord: ${ actual_landlord_name }
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_plaintiff'), label='Edit landlord info', color='secondary', size='sm') }
+  - note: |
+      ## Complaint Statements
+
+      You answered **${ complaint_paragraph_count }** statement(s).
+
+      % for i in range(complaint_paragraph_count):
+      **Statement ${ i + 1 }:**
+      % if paragraph_responses[i].response == "admit":
+      Agree
+      % else:
+      Disagree
+      % endif
+
+      % endfor
+  - note: |
+      ${ action_button_html(url_action('edit_complaint'), label='Edit complaint statements', color='secondary', size='sm') }
+  - note: |
+      ## Eviction Reason & Notice
+
+      - **Eviction reason:** ${ eviction_reason }
+      % if received_written_notice:
+      - **Got written notice:** Yes (${ notice_title }, ${ notice_days_to_act })
+      % else:
+      - **Got written notice:** No
+      % endif
+      - **How papers arrived:** ${ how_received_papers }
+  - note: |
+      ${ action_button_html(url_action('edit_notice'), label='Edit eviction reason & notice', color='secondary', size='sm') }
+  - note: |
+      ## Rent & Payments
+
+      % if eviction_reason in ["nonpayment", "unsure"]:
+      - **Tried to pay after notice:** ${ "Yes" if attempted_payment_after_notice else "No" }
+      - **Agree with rent amount:** ${ "Yes" if agree_rent_amount else "No" }
+      % if not agree_rent_amount:
+      - **Requesting rent hearing:** ${ "Yes" if request_hearing else "No" }
+      % endif
+      % else:
+      _Not applicable — eviction is not for nonpayment._
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_payments'), label='Edit rent & payments', color='secondary', size='sm') }
+  - note: |
+      ## Home Conditions
+
+      - **Has repair problems:** ${ "Yes" if home_has_repair_problems else "No" }
+      % if home_has_repair_problems:
+      - **Told landlord about problems:** ${ "Yes" if told_landlord_about_problems else "No" }
+      - **Defense: withheld rent for repairs:** ${ "Yes" if defense_repairs_withheld else "No" }
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_conditions'), label='Edit home conditions', color='secondary', size='sm') }
+  - note: |
+      ## How the Landlord Acted
+
+      - **Repeated threats to evict you (retaliation):** ${ "Yes" if landlord_evicting_as_punishment else "No" }
+      - **Behavior makes you feel unsafe:** ${ "Yes" if landlord_behavior_unsafe else "No" }
+      - **Came in without proper notice:** ${ "Yes" if landlord_entered_without_notice else "No" }
+      - **Falsely claimed you blocked repairs:** ${ "Yes" if landlord_falsely_claimed_blocking_repairs else "No" }
+      - **Pressured you to sign new lease papers:** ${ "Yes" if landlord_forced_lease_changes else "No" }
+      % if len(landlord_pressure_tactics.true_values()) > 0:
+      - **Shut off utilities, changed locks, removed doors, or took belongings:** Yes — ${ comma_and_list(landlord_pressure_tactics.true_values()) }${ " (" + pressure_tactics_explanation.strip() + ")" if pressure_tactics_explanation and pressure_tactics_explanation.strip() else "" }
+      % else:
+      - **Shut off utilities, changed locks, removed doors, or took belongings:** No
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_conduct'), label='Edit landlord conduct', color='secondary', size='sm') }
+  - note: |
+      ## Other Defenses
+
+      - **Fair housing discrimination:** ${ "Yes" if defense_fair_housing else "No" }
+      - **Other defenses:** ${ "Yes" if other_defenses_any else "No" }
+  - note: |
+      ${ action_button_html(url_action('edit_other_defenses'), label='Edit other defenses', color='secondary', size='sm') }
+  - note: |
+      ## Money Claims (Counterclaim)
+
+      % if not counterclaim_possible:
+      _Not applicable — your answers did not point to a money claim against the landlord._
+      % elif include_counterclaim:
+      - **Asking the court for money from the landlord:** Yes
+      - **Monthly rent:** ${ currency(monthly_rent) }
+      % if counterclaim_candidates["prohibited"]:
+      - **Utilities / lockout / doors / belongings — when:** ${ prohibited_practices_when }
+      - **What happened:** ${ prohibited_practices_harm }
+      % endif
+      - **What you lost or paid for:** ${ counterclaim_damages_description }${ " (estimated total " + currency(counterclaim_damages_amount) + ")" if counterclaim_damages_amount else "" }
+      % else:
+      - **Asking the court for money from the landlord:** No
+      % endif
+  - note: |
+      % if counterclaim_possible:
+      ${ action_button_html(url_action('edit_counterclaim'), label='Edit money claims', color='secondary', size='sm') }
+      % endif
+  - note: |
+      ## Your Rights
+
+      - **Jury trial waiver in lease:** ${ "Yes" if jury_trial_waiver_in_lease else "No" }
+      - **Who decides your case:** ${ case_decider }
+      % if case_decider == "Jury":
+      - **Have or plan to get a lawyer:** ${ "Yes" if attorney_for_jury_trial else "No" }
+      % endif
+  - note: |
+      ${ action_button_html(url_action('edit_rights'), label='Edit your rights', color='secondary', size='sm') }
+  - note: |
+      ## Filing Your Answer
+
+      - **Your mailing address:** ${ defendant_address }
+      - **Your phone:** ${ defendant_phone }
+      - **Your email:** ${ defendant_email if defendant_email else "(none given)" }
+      - **How you will give the landlord a copy:** ${ service_method }
+  - note: |
+      ${ action_button_html(url_action('edit_filing'), label='Edit contact details and how you will send a copy', color='secondary', size='sm') }
+continue button field: review_screen_done
+continue button label: "Yes, everything looks correct"
+
+---
+
+event: edit_intro
+code: |
+  # Re-walk government housing.
+  #
+  # Every edit_* event invalidates its whole subtree UNCONDITIONALLY. The
+  # set_conditional_defaults block defines follow-up variables (as "", False,
+  # 0, ...) whenever their parent answer is No, so a guard like
+  # "if government_funding: invalidate(child)" leaves that stale default in
+  # place after a No -> Yes change, and the follow-up question is never asked.
+  # invalidate() is a no-op on an undefined variable, and set_conditional_defaults
+  # is re-run afterwards, so invalidating everything is always safe.
+  invalidate('government_housing_type', 'government_funding_warning', 'government_funding')
+  # Government housing also drives two Rent & Payments questions and the
+  # housing-authority inspection question.
+  invalidate('personal_rent_share', 'landlord_demanded_full_rent', 'housing_authority_inspected')
+  invalidate('set_conditional_defaults')
+
+---
+
+event: edit_identity
+code: |
+  # Re-ask name (one screen), county, and case number. The circuit is
+  # looked up again from the new county.
+  invalidate('has_written_lease')
+  invalidate('case_number')
+  invalidate('circuit_court_confirmation')
+  invalidate('set_judicial_circuit')
+  invalidate('county_filed')
+  invalidate('defendant_first')
+  # The written-lease answer feeds counterclaim eligibility.
+  invalidate('counterclaim_damages_amount', 'counterclaim_damages_description',
+             'prohibited_practices_harm', 'prohibited_practices_when',
+             'monthly_rent', 'include_counterclaim')
+  invalidate('set_conditional_defaults', 'set_answer_title')
+
+---
+
+event: edit_plaintiff
+code: |
+  # Re-walk plaintiff identity + landlord standing (unconditional; see edit_intro).
+  invalidate('building_ownership_changed', 'actual_landlord_name', 'plaintiff_is_landlord')
+  invalidate('bar_number', 'law_firm', 'lawyer_signed_court_papers', 'business_name')
+  invalidate('plaintiff_last', 'plaintiff_middle', 'plaintiff_first')
+  invalidate('business_or_person')
+  invalidate('set_conditional_defaults')
+
+---
+
+event: edit_complaint
+code: |
+  # paragraph_responses is built by a manual builder (auto_gather=False), not
+  # list collect. The builder appends in a loop, so we must clear() first or a
+  # re-run would double the rows. NOTE: prior per-statement agree/deny answers
+  # are NOT preserved as defaults (the rebuilt objects are fresh).
+  paragraph_responses.clear()
+  invalidate('build_paragraph_responses')
+  invalidate('complaint_review_complete')
+
+---
+
+event: edit_notice
+code: |
+  # Re-walk eviction reason + written-notice subtree + service of process
+  # (unconditional; see edit_intro).
+  invalidate('threatened_eviction_for_fees', 'threatened_eviction_explanation',
+             'notice_includes_nonrent_fees', 'amount_you_believe_owed',
+             'notice_amount_matches_court', 'notice_amount_correct',
+             'notice_has_payment_instructions',
+             'notice_has_landlord_info', 'notice_landlord_name', 'notice_landlord_address',
+             'notice_days_to_act', 'notice_received_date', 'notice_date', 'notice_title',
+             'received_written_notice')
+  invalidate('how_received_papers', 'how_received_papers_other')
+  invalidate('eviction_reason')
+  # eviction_reason decides whether Rent & Payments runs at all, so that subtree
+  # is re-walked too (answers come back pre-filled). KEEP IN SYNC with edit_payments.
+  invalidate('hearing_confirm_choice', 'request_hearing_initial',
+             'rent_amount_incorrect_explanation', 'agree_rent_amount',
+             'landlord_allowed_late_payment_before',
+             'how_long_kept_payment', 'landlord_returned_payment',
+             'refused_due_to_nonrent_fees', 'payment_receipt_upload',
+             'have_payment_receipt', 'landlord_accepted_payment',
+             'attempted_payment_after_notice', 'rent_officially_late_day',
+             'landlord_demanded_full_rent', 'personal_rent_share')
+  invalidate('set_conditional_defaults', 'set_hearing_choice', 'set_uploaded_files')
+
+---
+
+event: edit_payments
+code: |
+  # Re-walk the payments subtree (unconditional; see edit_intro). When the
+  # eviction is not for nonpayment, the mandatory block skips these questions
+  # and set_conditional_defaults re-fills them. KEEP IN SYNC with edit_notice.
+  invalidate('hearing_confirm_choice', 'request_hearing_initial',
+             'rent_amount_incorrect_explanation', 'agree_rent_amount',
+             'landlord_allowed_late_payment_before',
+             'how_long_kept_payment', 'landlord_returned_payment',
+             'refused_due_to_nonrent_fees', 'payment_receipt_upload',
+             'have_payment_receipt', 'landlord_accepted_payment',
+             'attempted_payment_after_notice', 'rent_officially_late_day',
+             'landlord_demanded_full_rent', 'personal_rent_share')
+  invalidate('set_conditional_defaults', 'set_hearing_choice', 'set_uploaded_files')
+
+---
+
+event: edit_conditions
+code: |
+  # Re-walk the home-conditions (habitability) subtree (unconditional; see edit_intro).
+  invalidate('repairs_notice_upload', 'repairs_notice_copy',
+             'repairs_withheld_explanation', 'repairs_notice_sent',
+             'defense_repairs_withheld',
+             'health_issues_explanation', 'health_issues_from_conditions',
+             'alternative_housing_explanation', 'alternative_house_explanation',
+             'stopped_paying_for_alternative_housing',
+             'stopped_using_rooms_explanation', 'conditions_made_home_unusable',
+             'eviction_to_silence_complaints', 'housing_authority_inspected',
+             'landlord_threatened_eviction_for_promise_to_pay',
+             'landlord_reserved_right_letter_upload_upload', 'landlord_reserved_right_letter', 'landlord_blamed_tenant',
+             'followed_landlord_instructions', 'landlord_promised_to_fix',
+             'landlord_response_to_complaint', 'landlord_response_explanation',
+             'have_proof_request_repairs_upload', 'have_proof_of_complaint',
+             'how_told_landlord', 'when_first_told_landlord',
+             'told_landlord_about_problems',
+             'repair_problems_description', 'repair_problems_checklist',
+             'home_has_repair_problems')
+  # Asked in the landlord-conduct section, but only when there are repair problems.
+  invalidate('proof_requested_repairs_upload', 'have_proof_requested_repairs',
+             'landlord_falsely_claimed_blocking_repairs')
+  # Home conditions feed counterclaim eligibility; re-walk that section too.
+  invalidate('counterclaim_damages_amount', 'counterclaim_damages_description',
+             'prohibited_practices_harm', 'prohibited_practices_when',
+             'monthly_rent', 'include_counterclaim')
+  invalidate('set_conditional_defaults', 'set_uploaded_files', 'set_answer_title')
+
+---
+
+event: edit_conduct
+code: |
+  # Re-walk the landlord-conduct subtrees: retaliation, unsafe behavior,
+  # privacy/entry, blocking repairs, lease changes, pressure tactics
+  # (unconditional; see edit_intro).
+  invalidate('time_between_complaint_and_eviction', 'eviction_shortly_after_complaint',
+             'retaliation_proof', 'retaliation_reasons', 'retaliation_other_explanation',
+             'landlord_evicting_as_punishment')
+  invalidate('landlord_behavior_unsafe_explanation', 'landlord_behavior_unsafe')
+  invalidate('improper_entry_times', 'entry_time_proper', 'landlord_gave_12hour_notice',
+             'landlord_entered_without_notice')
+  invalidate('proof_requested_repairs_upload', 'have_proof_requested_repairs',
+             'landlord_falsely_claimed_blocking_repairs')
+  invalidate('landlord_forced_lease_changes')
+  invalidate('pressure_tactics_explanation', 'landlord_pressure_tactics')
+  invalidate('landlord_conduct_any')
+  # Landlord conduct feeds counterclaim eligibility; re-walk that section too.
+  invalidate('counterclaim_damages_amount', 'counterclaim_damages_description',
+             'prohibited_practices_harm', 'prohibited_practices_when',
+             'monthly_rent', 'include_counterclaim')
+  invalidate('set_conditional_defaults', 'set_uploaded_files', 'set_answer_title')
+
+---
+
+event: edit_other_defenses
+code: |
+  # Re-walk the fair-housing subtree and the catch-all other-defenses question
+  # (unconditional; see edit_intro).
+  invalidate('believe_english_notice_intentional', 'believe_english_notice_intentional_explanation',
+             'landlord_offered_translation', 'understood_notice_without_help',
+             'notice_language', 'notice_language_other', 'used_translator_with_landlord',
+             'landlord_sent_spanish_before', 'past_communications_language',
+             'told_landlord_language_needs', 'english_reading_ability',
+             'comfortable_language', 'country_of_birth', 'born_outside_us',
+             'fair_housing_basis', 'fair_housing_explanation', 'defense_fair_housing')
+  invalidate('other_defenses_explanation', 'other_defenses_any')
+  invalidate('set_conditional_defaults')
+
+---
+
+event: edit_counterclaim
+code: |
+  # Re-walk the money-claims section (unconditional; see edit_intro).
+  invalidate('counterclaim_damages_amount', 'counterclaim_damages_description',
+             'prohibited_practices_harm', 'prohibited_practices_when',
+             'monthly_rent', 'include_counterclaim')
+  invalidate('set_conditional_defaults', 'set_answer_title')
+
+---
+
+event: edit_rights
+code: |
+  # Re-ask jury waiver + who decides (unconditional; see edit_intro). Re-run
+  # set_answer_title (answer_title depends on case_decider).
+  invalidate('attorney_for_jury_trial', 'case_decider', 'jury_trial_waiver_in_lease')
+  invalidate('set_answer_title')
+
+---
+
+event: edit_filing
+code: |
+  # Re-ask contact details and how the tenant will serve a copy of the Answer.
+  invalidate('defendant_email', 'defendant_phone', 'defendant_address', 'service_method')
+
+---
+
+# -------------------------------------------------------------------------
+# FINAL SCREEN
+# -------------------------------------------------------------------------
+
+id: final_screen
+section: done
+event: final_screen
+question: Your Answer Is Ready
+subquestion: |
+  Great job — you're done! Your court paper (your **Answer**) is ready below. Click
+  to download and save it.
+
+  **What to do next:**
+
+  1. **Read it over** to make sure everything is correct.
+  2. **File it with the court** by the deadline in your court papers. Don't wait —
+     deadlines in eviction cases are short.
+  3. **Keep a copy** for yourself.
+
+  If you can, have a lawyer look at it before you file. Free legal help may be
+  available to you.
+
+  % if include_counterclaim:
+  **Your Answer includes a counterclaim.** It asks the court to order the landlord
+  to pay you money. The clerk may charge a separate filing fee for a counterclaim,
+  and the court may decide it separately from the eviction. If you can't afford
+  the fee, ask the clerk's office for an **Application for Determination of Civil
+  Indigent Status**. If you can, have a lawyer look at it before you file. Call the
+  Community Legal Services Helpline at **1-800-405-1417**.
+
+  % elif prohibited_practices:
+  **Important:** You told us the landlord shut off your utilities, changed the locks
+  or kept you out, removed doors or other parts of your home, or took your
+  belongings. That is usually against Florida law, and you may be able to ask the
+  court for money. This court paper does not ask for that money. Call the
+  Community Legal Services Helpline at **1-800-405-1417** to talk to a lawyer.
+
+  % endif
+
+  % if has_any_uploads:
+
+  ---
+
+  **Files you uploaded:**
+
+  % for item in uploaded_files_list:
+  **${ item['label'] }:**
+  ${ item['file'] }
+
+  % endfor
+  % endif
+
+  ${ completion_exit_message }
 attachments:
-  - name: Answer to Eviction Complaint
-    filename: Answer_to_Eviction_Complaint
-    content: ${ eviction_answer }
+  - name: Defendant's Answer
+    filename: florida_residential_eviction_answer
+    content file: eviction_answer_tmpl.md
+    valid formats:
+      - pdf
+      - rtf to docx
+buttons:
+  - Exit: exit
+    url: ${ completion_exit_url }
+  - Restart: restart
